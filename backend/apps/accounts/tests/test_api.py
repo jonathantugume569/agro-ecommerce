@@ -100,6 +100,17 @@ class AccountsAPITests(APITestCase):
         res = self.client.get(reverse("accounts:admin-user-list"))
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
 
+    def test_farmer_can_save_preferred_payment_method(self):
+        self.register_farmer()
+        self.login("farmer1")
+        res = self.client.patch(
+            reverse("accounts:profile"),
+            {"preferred_payment_method": "mobile_money"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data["preferred_payment_method"], "mobile_money")
+
     def test_public_dealer_list_only_shows_verified(self):
         self.register_dealer()
         res = self.client.get(reverse("accounts:dealer-list"))

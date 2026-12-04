@@ -11,6 +11,11 @@ class OrderStatus(models.TextChoices):
     CANCELLED = "cancelled", "Cancelled"  # farmer cancelled (stock is restored)
 
 
+class PaymentMethod(models.TextChoices):
+    CASH = "cash", "Cash"
+    MOBILE_MONEY = "mobile_money", "Mobile money"
+
+
 class Order(models.Model):
     """One order = one farmer buying from ONE dealer.
 
@@ -28,6 +33,15 @@ class Order(models.Model):
     )
     total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     delivery_address = models.CharField(max_length=255)
+    delivery_latitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True
+    )
+    delivery_longitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True
+    )
+    payment_method = models.CharField(
+        max_length=20, choices=PaymentMethod.choices, default=PaymentMethod.CASH
+    )
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

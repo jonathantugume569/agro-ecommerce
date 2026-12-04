@@ -42,6 +42,11 @@ export default function OrderCard({ order, viewer = "farmer", children }) {
       </div>
 
       {viewer === "dealer" && <p className="muted">Deliver to: {order.delivery_address}</p>}
+      {viewer === "dealer" && (
+        <p className="muted">
+          Payment method: {order.payment_method === "mobile_money" ? "Mobile money" : "Cash"}
+        </p>
+      )}
       {children}
     </article>
   );
