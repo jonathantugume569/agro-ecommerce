@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { DoorOpenIcon } from "@phosphor-icons/react";
+import { toast } from "sonner";
+import { Link, useNavigate } from "react-router-dom";
 import { getAdminUsers, getAdminVerifications } from "../../api/accountsApi";
 import { DASHBOARD_ENDPOINTS, countOf, getCount, itemsOf } from "../../api/dashboardApi";
 import StatCard from "../../components/common/StatCard";
+import { useAuth } from "../../context/AuthContext";
 import { getErrorMessage } from "../../utils/formatters";
 
 // Change a path here if your routes are named differently.
@@ -14,11 +17,19 @@ const LINKS = {
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : "");
 
 export default function AdminDashboard() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [pending, setPending] = useState([]);
   const [recentUsers, setRecentUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  function handleLogout() {
+    logout();
+    toast.success("Signed out.");
+    navigate("/login", { replace: true });
+  }
 
   useEffect(() => {
     let active = true;
@@ -67,6 +78,10 @@ export default function AdminDashboard() {
           <h1>Admin dashboard</h1>
           <p className="muted">Overview of users, verification and activity.</p>
         </div>
+        <button type="button" className="btn btn-secondary" onClick={handleLogout}>
+          <DoorOpenIcon aria-hidden="true" />
+          Sign out
+        </button>
       </div>
 
       <div className="stat-grid">

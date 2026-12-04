@@ -1,9 +1,11 @@
 import useCart from "../../hooks/useCart";
 import { useNavigate } from "react-router-dom";
+import { useAppContext } from "../../context/AppContext";
 
 
 export function SeedDetails({ seed }) {
   const { addItem } = useCart();
+  const { closeModal } = useAppContext();
   const navigate = useNavigate();
 
   const handleAddToCart = () => {
@@ -17,6 +19,7 @@ export function SeedDetails({ seed }) {
     };
 
     addItem(cartItem, 1);
+    closeModal();
   };
 
   const handleOrderNow = () => {
@@ -30,6 +33,7 @@ export function SeedDetails({ seed }) {
     };
 
     addItem(cartItem, 1);
+    closeModal();
     navigate("/cart");
   };
 

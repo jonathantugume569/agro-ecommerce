@@ -718,6 +718,15 @@
     grid-template-columns: minmax(0, 1fr) 20rem;
   }
 
+  .modal-scrollbar-hidden {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .modal-scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+  }
+
   .cart-item {
     @apply my-0 flex flex-wrap justify-between gap-3;
   }

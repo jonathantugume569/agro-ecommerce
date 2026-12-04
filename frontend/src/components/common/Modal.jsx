@@ -1,12 +1,15 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useLocation } from "react-router-dom";
 import { XIcon } from "@phosphor-icons/react";
 import { useAppContext } from "../../context/AppContext";
 
 function AppModal() {
   const { modalOpen, closeModal, currentChild, modalTitle, modalTriggerRef } = useAppContext();
+  const location = useLocation();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const previousLocationRef = useRef(location);
 
   function dismissModal() {
     const returnFocus = modalTriggerRef.current || previousFocusRef.current;
@@ -20,6 +23,18 @@ function AppModal() {
       }
     });
   }
+
+  useEffect(() => {
+    const previousLocation = previousLocationRef.current;
+    if (
+      previousLocation.pathname !== location.pathname ||
+      previousLocation.search !== location.search ||
+      previousLocation.hash !== location.hash
+    ) {
+      closeModal();
+    }
+    previousLocationRef.current = location;
+  }, [location.pathname, location.search, location.hash, closeModal]);
 
   useLayoutEffect(() => {
     if (!modalOpen) return;
@@ -88,7 +103,7 @@ function AppModal() {
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-5 shadow-2xl outline-none sm:p-6"
+        className="modal-scrollbar-hidden max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-5 shadow-2xl outline-none sm:p-6"
       >
         <div className="mb-4 flex items-center justify-between gap-4">
           {modalTitle && (
