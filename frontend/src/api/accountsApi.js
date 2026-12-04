@@ -1,13 +1,11 @@
 import axiosClient from "./axiosClient";
-import { clean } from "./formatters";
-
+import { clean } from "../utils/formatters";
 
 export async function register(payload) {
   const { data } = await axiosClient.post("/accounts/register/", payload);
   return data;
 }
 
-// Returns { access, refresh, user }
 export async function login(credentials) {
   const { data } = await axiosClient.post("/accounts/login/", credentials);
   return data;
@@ -23,10 +21,9 @@ export async function getMe() {
   return data;
 }
 
-// ---------- Public ----------
-export async function getDealers(params) {
+export async function getDealers(params = {}) {
   const { data } = await axiosClient.get("/accounts/dealers/", { params: clean(params) });
-  return data; // { count, next, previous, results }
+  return data;
 }
 
 export async function getDealer(id) {
@@ -34,7 +31,6 @@ export async function getDealer(id) {
   return data;
 }
 
-// ---------- Own profile (farmer or dealer) ----------
 export async function getProfile() {
   const { data } = await axiosClient.get("/accounts/profile/");
   return data;
@@ -45,27 +41,25 @@ export async function updateProfile(payload) {
   return data;
 }
 
-// ---------- Dealer verification ----------
-export async function getMyVerifications() {
-  const { data } = await axiosClient.get("/accounts/verification/");
-  return data.results ?? data; // array, newest first
+export async function getMyVerifications(params = {}) {
+  const { data } = await axiosClient.get("/accounts/verification/", { params: clean(params) });
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.results)) return data.results;
+  return data && typeof data === "object" && data.status ? [data] : [];
 }
 
-// formData must contain: document (file) and optionally notes
 export async function submitVerification(formData) {
   const { data } = await axiosClient.post("/accounts/verification/", formData);
   return data;
 }
 
-// ---------- Admin ----------
-export async function getAdminVerifications(params) {
+export async function getAdminVerifications(params = {}) {
   const { data } = await axiosClient.get("/accounts/admin/verifications/", {
     params: clean(params),
   });
-  return data; // { count, next, previous, results }
+  return data;
 }
 
-// action: "approve" | "reject"
 export async function reviewVerification(id, { action, admin_notes = "" }) {
   const { data } = await axiosClient.post(`/accounts/admin/verifications/${id}/review/`, {
     action,
@@ -74,7 +68,7 @@ export async function reviewVerification(id, { action, admin_notes = "" }) {
   return data;
 }
 
-export async function getAdminUsers(params) {
+export async function getAdminUsers(params = {}) {
   const { data } = await axiosClient.get("/accounts/admin/users/", { params: clean(params) });
-  return data; // { count, next, previous, results }
+  return data;
 }

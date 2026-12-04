@@ -1,5 +1,4 @@
-import { formatUGX } from "../../utils/orderHelpers";
-import "../../styles/orders.css";
+import { formatPrice } from "../../utils/formatters";
 
 // Shows cart totals grouped by dealer (so the farmer sees how many orders they'll get).
 export default function OrderSummary({ items, children }) {
@@ -19,14 +18,14 @@ export default function OrderSummary({ items, children }) {
           {lines.map((l) => (
             <div className="summary-row" key={l.listingId}>
               <span>{l.quantity} × {l.name}</span>
-              <span>{formatUGX(l.quantity * Number(l.price))}</span>
+              <span>{formatPrice(l.quantity * Number(l.price))}</span>
             </div>
           ))}
         </div>
       ))}
       <div className="summary-row summary-total">
         <span>Total</span>
-        <span>{formatUGX(total)}</span>
+        <span>{formatPrice(total)}</span>
       </div>
       {dealerCount > 1 && (
         <p className="hint">Your items come from {dealerCount} dealers, so this will be placed as {dealerCount} separate orders.</p>

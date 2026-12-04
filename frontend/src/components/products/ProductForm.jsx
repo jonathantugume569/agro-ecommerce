@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { createProduct } from "../../api/productsApi";
 import { getCategories } from "../../api/categoriesApi";
-import "../../styles/product-form.css";
 
 export default function ProductForm({ onProductCreated }) {
   const [categories, setCategories] = useState([]);

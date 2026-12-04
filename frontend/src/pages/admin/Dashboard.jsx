@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getAdminUsers, getAdminVerifications } from "../../api/dealersApi";
+import { getAdminUsers, getAdminVerifications } from "../../api/accountsApi";
 import { DASHBOARD_ENDPOINTS, countOf, getCount, itemsOf } from "../../api/dashboardApi";
 import StatCard from "../../components/common/StatCard";
 import { getErrorMessage } from "../../utils/formatters";
-import "../../styles/accounts.css";
-import "../../styles/dashboard.css";
 
 // Change a path here if your routes are named differently.
 const LINKS = {

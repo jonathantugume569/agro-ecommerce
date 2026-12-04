@@ -11,8 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { useAuth } from "../../context/AuthContext";
 import { deleteListing, getMyListings, updateListing } from "../../api/productsApi";
-import { formatDate, getErrorMessage } from "../../utils/formatters";
-import { formatPrice } from "../../utils/formatPrice";
+import { formatDate, formatPrice, getErrorMessage } from "../../utils/formatters";
 
 
 const LOW_STOCK_LIMIT = 5;

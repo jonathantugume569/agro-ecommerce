@@ -255,9 +255,9 @@ function HomePage() {
   return (
     <section className="page">
       {/* Welcome banner */}
-      <div className="rounded-lg bg-emerald-950 text-white p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="rounded-lg bg-slate-900 text-white p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-300">
             <PlantIcon size={16} weight="fill" />
             Good Seasons Ahead
           </div>
@@ -266,7 +266,7 @@ function HomePage() {
             Certified Seeds from Verified Dealers
           </h1>
 
-          <p className="text-sm text-emerald-100/90 max-w-xl">
+          <p className="text-sm text-slate-300 max-w-xl">
             Discover agricultural products, compare prices and find dealers
             offering the products you need.
           </p>
@@ -305,7 +305,7 @@ function HomePage() {
                 onClick={() => handleCategorySelect(category.name)}
                 className={`flex flex-col min-w-32 border rounded-lg p-4 items-center text-center cursor-pointer hover:shadow-lg transition-shadow duration-300 ${
                   selectedCategory === category.name
-                    ? "bg-emerald-100 border-emerald-600"
+                    ? "bg-slate-100 border-slate-500"
                     : "bg-gray-200 border-gray-300"
                 }`}
               >
@@ -376,7 +376,7 @@ function HomePage() {
                     }
                     className={`flex w-112 h-48 bg-white border rounded-lg gap-2 flex-shrink-0 cursor-pointer hover:shadow-md ${
                       String(selectedBroker) === String(broker.id)
-                        ? "border-emerald-600 bg-emerald-50"
+                        ? "border-slate-500 bg-slate-50"
                         : "border-gray-300"
                     }`}
                   >
@@ -429,7 +429,7 @@ function HomePage() {
               <button
                 type="button"
                 onClick={() => setSelectedBroker(null)}
-                className="text-sm text-emerald-700 underline"
+                className="text-sm text-slate-700 underline"
               >
                 Clear dealer filter
               </button>
@@ -495,7 +495,7 @@ function HomePage() {
                         {seed.category}
                       </p>
 
-                      <p className="text-sm text-emerald-600 font-bold text-xl mt-2">
+                      <p className="text-xl font-bold text-slate-900 mt-2">
                         UGX {seed.price.toLocaleString()}
                       </p>
 

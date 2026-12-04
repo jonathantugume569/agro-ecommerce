@@ -56,8 +56,8 @@ function Header() {
   ];
 
   return (
-    <header className="relative z-20 border-b border-emerald-800 bg-emerald-950 text-white h-20">
-      <div className="mx-auto flex items-center justify-between gap-4 px-4 md:px-16 lg:px-32 py-3 h-20">
+    <header className="relative z-20 h-20 border-b border-slate-800 bg-slate-900 text-white">
+      <div       className="mx-auto flex h-20 items-center justify-between gap-4 px-4 py-3 md:px-16 lg:px-32">
         <Link
           className="text-xl font-bold tracking-tight text-white"
           style={{ fontFamily: "Playfair Display, serif" }}
@@ -87,7 +87,7 @@ function Header() {
               key={link.to}
               to={link.to}
               className={({ isActive }) =>
-                `flex items-center gap-2 text-sm text-emerald-50 transition hover:text-white ${
+                `flex items-center gap-2 text-sm text-slate-200 transition hover:text-white ${
                   isActive ? "font-bold" : ""
                 }`
               }
@@ -101,7 +101,7 @@ function Header() {
         <NavLink to="/profile">
           {({ isActive }) => (
             <div
-              className={`hidden items-center gap-2 text-sm text-emerald-100 md:flex ${
+              className={`hidden items-center gap-2 text-sm text-slate-300 md:flex ${
                 isActive ? "font-bold" : ""
               }`}
             >
@@ -116,7 +116,7 @@ function Header() {
           aria-label={
             drawerOpen ? "Close navigation menu" : "Open navigation menu"
           }
-          className="inline-flex rounded-lg p-2 text-emerald-100 transition hover:bg-emerald-800 hover:text-white md:hidden"
+          className="inline-flex rounded-lg p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white md:hidden"
           type="button"
           onClick={() => setDrawerOpen((open) => !open)}
         >
@@ -133,7 +133,7 @@ function Header() {
             onClick={closeDrawer}
           />
           <nav
-            className="relative ml-auto flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 border-t border-emerald-800 bg-emerald-900 p-4 shadow-xl"
+            className="relative ml-auto flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 border-t border-slate-700 bg-slate-900 p-4 shadow-xl"
             aria-label="Mobile navigation"
           >
             {links.map((link) => (
@@ -142,7 +142,7 @@ function Header() {
                 to={link.to}
                 onClick={closeDrawer}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-3 text-left text-sm text-emerald-100 transition hover:bg-emerald-800 hover:text-white ${
+                  `rounded-lg px-3 py-3 text-left text-sm text-slate-200 transition hover:bg-slate-800 hover:text-white ${
                     isActive ? "font-bold" : "font-medium"
                   }`
                 }
@@ -152,7 +152,7 @@ function Header() {
             ))}
             {isAuthenticated ? (
               <button
-                className="rounded-lg border-0 bg-transparent px-3 py-3 text-left text-sm font-medium text-emerald-100 transition hover:bg-emerald-800 hover:text-white"
+                className="rounded-lg border-0 bg-transparent px-3 py-3 text-left text-sm font-medium text-slate-200 transition hover:bg-slate-800 hover:text-white"
                 type="button"
                 onClick={handleLogout}
               >
@@ -162,7 +162,7 @@ function Header() {
               <>
                 <NavLink
                   className={({ isActive }) =>
-                    `rounded-lg px-3 py-3 text-left text-sm text-emerald-100 transition hover:bg-emerald-800 hover:text-white ${
+                    `rounded-lg px-3 py-3 text-left text-sm text-slate-200 transition hover:bg-slate-800 hover:text-white ${
                       isActive ? "font-bold" : "font-medium"
                     }`
                   }
@@ -172,7 +172,7 @@ function Header() {
                   Sign in
                 </NavLink>
                 <Link
-                  className="mt-2 rounded-lg bg-emerald-500 px-3 py-3 text-center text-sm font-semibold text-white transition hover:bg-emerald-400"
+                  className="mt-2 rounded-lg bg-emerald-700 px-3 py-3 text-center text-sm font-semibold text-white transition hover:bg-emerald-600"
                   to="/register"
                   onClick={closeDrawer}
                 >

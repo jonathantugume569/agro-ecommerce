@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { STATUS_PILL, formatDateTime, formatUGX } from "../../utils/orderHelpers";
-import "../../styles/orders.css";
+import { formatDateTime, formatPrice } from "../../utils/formatters";
+import { STATUS_PILL } from "../../utils/orderHelpers";
 
 export function OrderStatusPill({ status }) {
   return <span className={`pill ${STATUS_PILL[status] || ""}`}>{status}</span>;
@@ -31,14 +31,14 @@ export default function OrderCard({ order, viewer = "farmer", children }) {
         {order.items.map((item) => (
           <li key={item.id}>
             <span>{item.quantity} × {item.product_name}</span>
-            <span>{formatUGX(item.subtotal)}</span>
+            <span>{formatPrice(item.subtotal)}</span>
           </li>
         ))}
       </ul>
 
       <div className="summary-row summary-total">
         <span>Total</span>
-        <span>{formatUGX(order.total_amount)}</span>
+        <span>{formatPrice(order.total_amount)}</span>
       </div>
 
       {viewer === "dealer" && <p className="muted">Deliver to: {order.delivery_address}</p>}

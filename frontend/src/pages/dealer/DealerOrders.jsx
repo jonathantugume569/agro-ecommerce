@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { acceptOrder, getOrders, rejectOrder } from "../../api/ordersApi";
 import OrderCard from "../../components/orders/OrderCard";
-import { getOrderError } from "../../utils/orderHelpers";
-import "../../styles/orders.css";
+import { getErrorMessage } from "../../utils/formatters";
 
 const TABS = [
   { value: "pending", label: "Pending" },
@@ -31,7 +30,7 @@ export default function DealerOrders() {
         setData(result);
         setError("");
       })
-      .catch((err) => active && setError(getOrderError(err, "Could not load orders.")))
+      .catch((err) => active && setError(getErrorMessage(err, "Could not load orders.")))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -54,7 +53,7 @@ export default function DealerOrders() {
       if (data.results.length === 1 && page > 1) setPage((p) => p - 1);
       else setReloadKey((k) => k + 1);
     } catch (err) {
-      setError(getOrderError(err, "Could not update this order."));
+      setError(getErrorMessage(err, "Could not update this order."));
     } finally {
       setBusyId(null);
     }

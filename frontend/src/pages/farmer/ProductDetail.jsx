@@ -41,13 +41,13 @@ export function SeedDetails({ seed }) {
         className="h-56 w-full rounded-lg object-cover"
       />
 
-      <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-emerald-600">
+      <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-600">
         {seed.category}
       </p>
 
       <h2 className="mt-1 text-xl font-bold">{seed.name}</h2>
 
-      <p className="mt-2 text-2xl font-bold text-emerald-600">
+      <p className="mt-2 text-2xl font-bold text-slate-900">
         UGX {Number(seed.price).toLocaleString()}
       </p>
 

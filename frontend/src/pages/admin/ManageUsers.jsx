@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getAdminUsers } from "../../utils/requests";
+import { getAdminUsers } from "../../api/accountsApi";
 import { getErrorMessage } from "../../utils/formatters";
 
 function profileSummary(user) {

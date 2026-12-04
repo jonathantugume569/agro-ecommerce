@@ -21,6 +21,10 @@ import DealerDashboard from "../pages/dealer/Dashboard";
 import TrackDelivery from "../pages/farmer/TrackDelivery";
 import UpdateDelivery from "../pages/dealer/UpdateDelivery";
 import Categories from "../pages/admin/Categories";
+import CheckoutPayment from "../pages/farmer/CheckoutPayment";
+
+const localCheckoutEnabled =
+  import.meta.env.DEV && import.meta.env.VITE_LOCAL_CHECKOUT === "true";
 
 const Placeholder = ({ title }) => (
   <div className="page">
@@ -33,7 +37,7 @@ export default function AppRoutes() {
   return (
     <>
       <Header />
-      <main className="bg-gray-100">
+      <main className="bg-(--agro-bg)">
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
@@ -45,16 +49,18 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute allowedRoles={["farmer"]} />}>
             <Route path="/cart" element={<Cart />} />
-            <Route path="/checkout" element={<Checkout />} />
             <Route path="/orders" element={<MyOrders />} />
             <Route path="/orders/:id" element={<OrderDetail />} />
             <Route path="/orders/:orderId/track" element={<TrackDelivery />} />
           </Route>
 
-          <Route
-            path="/admin/categories"
-            element={<Categories />}
-          />
+          {localCheckoutEnabled ? (
+            <Route path="/checkout" element={<CheckoutPayment />} />
+          ) : (
+            <Route element={<RoleRoute allowedRoles={["farmer"]} />}>
+              <Route path="/checkout" element={<Checkout />} />
+            </Route>
+          )}
 
           <Route element={<RoleRoute allowedRoles={["dealer"]} />}>
             <Route
@@ -69,13 +75,13 @@ export default function AppRoutes() {
             <Route path="/dealer/listings" element={<MyListings />} />
             <Route path="/dealer/listings/new" element={<ListingForm />} />
             <Route path="/dealer/listings/:id/edit" element={<ListingForm />} />
-            <Route path="/dealer/dashboard" element={<DealerDashboard />}/>
             <Route path="/dealer/orders/:orderId/delivery" element={<UpdateDelivery />} />
           </Route>
 
           <Route element={<RoleRoute allowedRoles={["admin"]} />}>
             <Route path="/admin/verifications" element={<VerifyDealers />} />
             <Route path="/admin/users" element={<ManageUsers />} />
+            <Route path="/admin/categories" element={<Categories />} />
             <Route path="/admin/dashboard" element={<AdminDashboard />}/>
           </Route>
 

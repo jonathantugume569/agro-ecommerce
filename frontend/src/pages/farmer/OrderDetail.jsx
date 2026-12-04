@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { cancelOrder, getOrder } from "../../api/ordersApi";
 import { OrderStatusPill } from "../../components/orders/OrderCard";
-import { formatDateTime, formatUGX, getOrderError } from "../../utils/orderHelpers";
-import "../../styles/orders.css";
+import { formatDateTime, formatPrice, getErrorMessage } from "../../utils/formatters";
 
 export default function OrderDetail() {
   const { id } = useParams();
@@ -16,7 +15,7 @@ export default function OrderDetail() {
     let active = true;
     getOrder(id)
       .then((o) => active && setOrder(o))
-      .catch((err) => active && setError(getOrderError(err, "Could not load this order.")))
+      .catch((err) => active && setError(getErrorMessage(err, "Could not load this order.")))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -30,7 +29,7 @@ export default function OrderDetail() {
     try {
       setOrder(await cancelOrder(id));
     } catch (err) {
-      setError(getOrderError(err, "Could not cancel this order."));
+      setError(getErrorMessage(err, "Could not cancel this order."));
     } finally {
       setBusy(false);
     }
@@ -77,14 +76,14 @@ export default function OrderDetail() {
               <tr key={item.id}>
                 <td>{item.product_name}</td>
                 <td>{item.quantity}</td>
-                <td>{formatUGX(item.unit_price)}</td>
-                <td>{formatUGX(item.subtotal)}</td>
+                <td>{formatPrice(item.unit_price)}</td>
+                <td>{formatPrice(item.subtotal)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <div className="summary-row summary-total">
-          <span>Total</span><span>{formatUGX(order.total_amount)}</span>
+          <span>Total</span><span>{formatPrice(order.total_amount)}</span>
         </div>
       </section>
 

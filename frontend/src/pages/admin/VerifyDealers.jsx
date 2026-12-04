@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { getAdminVerifications, reviewVerification } from "../../utils/requests";
+import {
+  getAdminVerifications,
+  reviewVerification,
+} from "../../api/accountsApi";
 import { getErrorMessage, formatDate } from "../../utils/formatters";
 
 const TABS = [

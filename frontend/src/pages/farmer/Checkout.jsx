@@ -4,8 +4,7 @@ import { placeOrders } from "../../api/ordersApi";
 import OrderSummary from "../../components/orders/OrderSummary";
 import useAuth from "../../hooks/useAuth";
 import useCart from "../../hooks/useCart";
-import { getOrderError } from "../../utils/orderHelpers";
-import "../../styles/orders.css";
+import { getErrorMessage } from "../../utils/formatters";
 
 export default function Checkout() {
   const { items, clearCart } = useCart();
@@ -45,7 +44,7 @@ export default function Checkout() {
       navigate("/orders", { state: { placed: orders.length } });
     } catch (err) {
       // e.g. "Only 2 of Maize seed left in stock" — cart is kept so they can fix it.
-      setError(getOrderError(err, "Could not place your order."));
+      setError(getErrorMessage(err, "Could not place your order."));
     } finally {
       setSubmitting(false);
     }
