@@ -129,6 +129,7 @@ function HomePage() {
             "No product description available.",
           isVerified: dealer.is_verified,
           inStock: listing.in_stock,
+          brokerImage: dealer.profile_picture || "/img/broker.webp",
         };
       });
   }, [listings]);
@@ -144,7 +145,7 @@ function HomePage() {
         dealerMap.set(dealerKey, {
           id: dealerKey,
           name: seed.broker,
-          img: "/img/broker.webp",
+          img: seed.brokerImage,
           location: seed.location,
           isVerified: seed.isVerified,
           categories: [],

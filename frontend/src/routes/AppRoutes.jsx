@@ -1,3 +1,4 @@
+
 import { Navigate, Route, Routes } from "react-router-dom";
 import RoleRoute from "./RoleRoute";
 import Login from "../pages/auth/Login";
@@ -37,7 +38,8 @@ export default function AppRoutes() {
   return (
     <>
       <Header />
-      <main className="bg-(--agro-bg)">
+
+      <main className="bg-gray-100">
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
@@ -47,21 +49,28 @@ export default function AppRoutes() {
             <Route path="/profile" element={<Profile />} />
           </Route>
 
+          {/* FARMER ROUTES */}
           <Route element={<RoleRoute allowedRoles={["farmer"]} />}>
             <Route path="/cart" element={<Cart />} />
             <Route path="/orders" element={<MyOrders />} />
             <Route path="/orders/:id" element={<OrderDetail />} />
-            <Route path="/orders/:orderId/track" element={<TrackDelivery />} />
+
+            {/* Farmer delivery tracking */}
+            <Route
+              path="/orders/:orderId/delivery"
+              element={<TrackDelivery />}
+            />
           </Route>
 
-          {localCheckoutEnabled ? (
-            <Route path="/checkout" element={<CheckoutPayment />} />
-          ) : (
-            <Route element={<RoleRoute allowedRoles={["farmer"]} />}>
-              <Route path="/checkout" element={<Checkout />} />
-            </Route>
-          )}
+          {/* ADMIN ROUTES */}
+          <Route element={<RoleRoute allowedRoles={["admin"]} />}>
+            <Route path="/admin/categories" element={<Categories />} />
+            <Route path="/admin/verifications" element={<VerifyDealers />} />
+            <Route path="/admin/users" element={<ManageUsers />} />
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          </Route>
 
+          {/* DEALER ROUTES */}
           <Route element={<RoleRoute allowedRoles={["dealer"]} />}>
             <Route
               path="/dealer/verification"
@@ -72,6 +81,10 @@ export default function AppRoutes() {
               element={<DealerDashboard />}
             />
             <Route path="/dealer/orders" element={<DealerOrders />} />
+            <Route
+              path="/dealer/orders/:orderId/delivery"
+              element={<UpdateDelivery />}
+            />
             <Route path="/dealer/listings" element={<MyListings />} />
             <Route path="/dealer/listings/new" element={<ListingForm />} />
             <Route path="/dealer/listings/:id/edit" element={<ListingForm />} />
@@ -86,9 +99,14 @@ export default function AppRoutes() {
           </Route>
 
           <Route path="/products" element={<HomePage />} />
-          <Route path="*" element={<Placeholder title="Page not found" />} />
+
+          <Route
+            path="*"
+            element={<Placeholder title="Page not found" />}
+          />
         </Routes>
       </main>
+
       <Footer />
     </>
   );
