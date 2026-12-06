@@ -1,5 +1,6 @@
+
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { getOrders } from "../../api/ordersApi";
 import OrderCard from "../../components/orders/OrderCard";
 import { getOrderError } from "../../utils/orderHelpers";
@@ -15,25 +16,34 @@ const TABS = [
 
 export default function MyOrders() {
   const location = useLocation();
-  const placed = location.state?.placed; // set by Checkout after a successful order
+  const placed = location.state?.placed;
 
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
-  const [data, setData] = useState({ results: [], count: 0, next: null, previous: null });
+  const [data, setData] = useState({
+    results: [],
+    count: 0,
+    next: null,
+    previous: null,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+
     getOrders({ status: status || undefined, page })
       .then((result) => {
         if (!active) return;
         setData(result);
         setError("");
       })
-      .catch((err) => active && setError(getOrderError(err, "Could not load your orders.")))
+      .catch((err) =>
+        active && setError(getOrderError(err, "Could not load your orders."))
+      )
       .finally(() => active && setLoading(false));
+
     return () => {
       active = false;
     };
@@ -50,16 +60,22 @@ export default function MyOrders() {
 
       {placed && (
         <div className="alert alert-success">
-          {placed === 1 ? "Your order was placed." : `Your cart was placed as ${placed} orders (one per dealer).`}
+          {placed === 1
+            ? "Your order was placed."
+            : `Your cart was placed as ${placed} orders (one per dealer).`}
         </div>
       )}
 
       <div className="tabs" role="tablist">
         {TABS.map((tab) => (
-          <button key={tab.label} type="button" role="tab"
+          <button
+            key={tab.label}
+            type="button"
+            role="tab"
             aria-selected={status === tab.value}
             className={`tab${status === tab.value ? " active" : ""}`}
-            onClick={() => changeTab(tab.value)}>
+            onClick={() => changeTab(tab.value)}
+          >
             {tab.label}
           </button>
         ))}
@@ -74,16 +90,42 @@ export default function MyOrders() {
       ) : (
         <div className="stack">
           {data.results.map((order) => (
-            <OrderCard key={order.id} order={order} viewer="farmer" />
+            <OrderCard key={order.id} order={order} viewer="farmer">
+              {/* Track delivery for accepted orders */}
+              {order.status === "accepted" && (
+                <div className="btn-row">
+                  <Link
+                    className="btn btn-primary"
+                    to={`/orders/${order.id}/delivery`}
+                  >
+                    Track Delivery
+                  </Link>
+                </div>
+              )}
+            </OrderCard>
           ))}
         </div>
       )}
 
       {(data.previous || data.next) && (
         <div className="pager">
-          <button className="btn btn-secondary" disabled={!data.previous} onClick={() => setPage((p) => p - 1)}>Previous</button>
+          <button
+            className="btn btn-secondary"
+            disabled={!data.previous}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            Previous
+          </button>
+
           <span className="muted">Page {page}</span>
-          <button className="btn btn-secondary" disabled={!data.next} onClick={() => setPage((p) => p + 1)}>Next</button>
+
+          <button
+            className="btn btn-secondary"
+            disabled={!data.next}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next
+          </button>
         </div>
       )}
     </div>
