@@ -1,6 +1,8 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
-from .models import Order, OrderItem
+from .models import Order, OrderItem, PaymentMethod
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -21,7 +23,8 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = [
             "id", "status", "farmer", "farmer_name", "dealer", "dealer_name",
-            "total_amount", "delivery_address", "notes", "items",
+            "total_amount", "delivery_address", "delivery_latitude",
+            "delivery_longitude", "payment_method", "notes", "items",
             "created_at", "updated_at",
         ]
         read_only_fields = fields
@@ -42,8 +45,26 @@ class PlaceOrderLineSerializer(serializers.Serializer):
 class PlaceOrderSerializer(serializers.Serializer):
     items = PlaceOrderLineSerializer(many=True, allow_empty=False)
     delivery_address = serializers.CharField(max_length=255)
+    delivery_latitude = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-90"),
+        max_value=Decimal("90"), required=False, allow_null=True, default=None,
+    )
+    delivery_longitude = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-180"),
+        max_value=Decimal("180"), required=False, allow_null=True, default=None,
+    )
+    payment_method = serializers.ChoiceField(
+        choices=PaymentMethod.choices, required=False, default=PaymentMethod.CASH
+    )
     notes = serializers.CharField(required=False, allow_blank=True, default="")
     # Optional: the total the farmer saw. Lets the backend catch price changes.
     expected_total = serializers.DecimalField(
         max_digits=14, decimal_places=2, required=False, allow_null=True, default=None
     )
+
+    def validate(self, attrs):
+        if (attrs["delivery_latitude"] is None) != (attrs["delivery_longitude"] is None):
+            raise serializers.ValidationError(
+                "Both delivery coordinates must be provided together."
+            )
+        return attrs

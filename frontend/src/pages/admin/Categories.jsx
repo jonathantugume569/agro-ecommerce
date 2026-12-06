@@ -7,7 +7,6 @@ import {
   deleteCategory,
 } from "../../api/categoriesApi";
 import { getErrorMessage } from "../../utils/formatters";
-import "../../styles/categories.css";
 
 const emptyForm = {
   name: "",

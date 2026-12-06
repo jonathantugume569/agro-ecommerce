@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import "../../styles/dashboard.css";
 
 // <StatCard label="Dealers" value={12} hint="3 awaiting review" to="/admin/users" tone="warn" />
 // value = null shows "-" (data not available yet).

@@ -2,8 +2,24 @@ import axiosClient from "./axiosClient";
 
 // Place the whole cart. Backend splits it into one order per dealer and returns a LIST.
 // items: [{ listing: <listingId>, quantity: <n> }]
-export async function placeOrders({ items, delivery_address, notes = "" }) {
-  const { data } = await axiosClient.post("/orders/", { items, delivery_address, notes });
+export async function placeOrders({
+  items,
+  delivery_address,
+  delivery_latitude,
+  delivery_longitude,
+  payment_method,
+  notes = "",
+  expected_total,
+}) {
+  const { data } = await axiosClient.post("/orders/", {
+    items,
+    delivery_address,
+    delivery_latitude,
+    delivery_longitude,
+    payment_method,
+    notes,
+    expected_total,
+  });
   return data;
 }
 

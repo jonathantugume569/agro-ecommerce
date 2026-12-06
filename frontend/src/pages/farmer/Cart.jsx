@@ -1,12 +1,25 @@
+import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import CartItem from "../../components/orders/CartItem";
 import OrderSummary from "../../components/orders/OrderSummary";
 import useCart from "../../hooks/useCart";
-import "../../styles/orders.css";
 
 export default function Cart() {
-  const { items, updateQuantity, removeItem, clearCart } = useCart();
+  const {
+    items,
+    updateQuantity,
+    removeItem,
+    clearCart,
+    refreshCart,
+    hasUnavailable,
+  } = useCart();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    refreshCart();
+  }, [refreshCart]);
+
+  const available = items.filter((item) => !item.unavailable);
 
   if (items.length === 0) {
     return (
@@ -32,8 +45,14 @@ export default function Cart() {
           </div>
         </div>
 
-        <OrderSummary items={items}>
+        <OrderSummary items={available}>
+          {hasUnavailable && (
+            <p className="alert alert-error">
+              Remove the unavailable items to continue.
+            </p>
+          )}
           <button type="button" className="btn btn-primary btn-block"
+            disabled={hasUnavailable || available.length === 0}
             onClick={() => navigate("/checkout")}>
             Proceed to checkout
           </button>

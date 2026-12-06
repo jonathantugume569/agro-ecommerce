@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { getMyVerifications, getProfile, submitVerification } from "../../utils/requests";
+import {
+  getMyVerifications,
+  getProfile,
+  submitVerification,
+} from "../../api/accountsApi";
 import { useAuth } from "../../context/AuthContext";
 import { getErrorMessage, formatDate } from "../../utils/formatters";
 

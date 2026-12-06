@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { acceptOrder, getOrders, rejectOrder } from "../../api/ordersApi";
 import OrderCard from "../../components/orders/OrderCard";
-import { getOrderError } from "../../utils/orderHelpers";
-import "../../styles/orders.css";
+import { getErrorMessage } from "../../utils/formatters";
 
 const TABS = [
   { value: "pending", label: "Pending" },
@@ -39,9 +38,7 @@ export default function DealerOrders() {
         setData(result);
         setError("");
       })
-      .catch((err) =>
-        active && setError(getOrderError(err, "Could not load orders."))
-      )
+      .catch((err) => active && setError(getErrorMessage(err, "Could not load orders.")))
       .finally(() => active && setLoading(false));
 
     return () => {
@@ -77,7 +74,7 @@ export default function DealerOrders() {
         setReloadKey((k) => k + 1);
       }
     } catch (err) {
-      setError(getOrderError(err, "Could not update this order."));
+      setError(getErrorMessage(err, "Could not update this order."));
     } finally {
       setBusyId(null);
     }

@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getMyVerifications, getProfile } from "../../api/dealersApi";
+import { getMyVerifications, getProfile } from "../../api/accountsApi";
 import { DASHBOARD_ENDPOINTS, getCount } from "../../api/dashboardApi";
+import { getOrders } from "../../api/ordersApi";
 import StatCard from "../../components/common/StatCard";
 import VerifiedBadge from "../../components/dealers/VerifiedBadge";
 import { getErrorMessage } from "../../utils/formatters";
-import "../../styles/accounts.css";
-import "../../styles/dashboard.css";
+
+const OrderLocationsMap = lazy(
+  () => import("../../components/orders/OrderLocationsMap")
+);
 
 // Change a path here if your routes are named differently.
 const LINKS = {
@@ -32,6 +35,8 @@ export default function DealerDashboard() {
   const [profile, setProfile] = useState(null);
   const [requests, setRequests] = useState([]);
   const [counts, setCounts] = useState({ listings: null, orders: null, pendingOrders: null });
+  const [mapOrders, setMapOrders] = useState([]);
+  const [mapError, setMapError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -59,6 +64,22 @@ export default function DealerDashboard() {
     }
 
     load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getOrders({ page_size: 100 })
+      .then((result) => {
+        if (active) setMapOrders(result.results ?? []);
+      })
+      .catch((err) => {
+        if (active) {
+          setMapError(getErrorMessage(err, "Could not load delivery locations."));
+        }
+      });
     return () => {
       active = false;
     };
@@ -116,6 +137,27 @@ export default function DealerDashboard() {
           to={LINKS.orders}
         />
       </div>
+
+      <section className="dash-card mb-6">
+        <h2>Order delivery locations</h2>
+        <p className="muted">
+          Pins show orders where the farmer selected a delivery point. Showing
+          the latest {Math.min(mapOrders.length, 100)} orders.
+        </p>
+        {mapError && <div className="alert alert-error">{mapError}</div>}
+        {mapOrders.length > 0 &&
+          !mapOrders.some(
+            (order) => order.delivery_latitude != null && order.delivery_longitude != null
+          ) && (
+            <p className="muted">
+              No orders have pinned locations yet. Orders without a map pin still
+              include their written delivery address.
+            </p>
+          )}
+        <Suspense fallback={<p>Loading map...</p>}>
+          <OrderLocationsMap orders={mapOrders} />
+        </Suspense>
+      </section>
 
       <h2>Quick actions</h2>
       <div className="action-grid">

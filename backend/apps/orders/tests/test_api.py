@@ -38,6 +38,38 @@ class OrderApiTests(APITestCase):
         self.seed.save()
         order = Order.objects.get()
         self.assertEqual(order.items.get().unit_price, Decimal("10000"))
+        self.assertEqual(order.payment_method, "cash")
+        self.assertIsNone(order.delivery_latitude)
+        self.assertIsNone(order.delivery_longitude)
+
+    def test_order_saves_delivery_coordinates_and_payment_method(self):
+        self.client.force_authenticate(self.farmer)
+        res = self.client.post(
+            URL,
+            {
+                "items": [{"listing": self.seed.id, "quantity": 1}],
+                "delivery_address": "Gulu town",
+                "delivery_latitude": "2.7747",
+                "delivery_longitude": "32.2990",
+                "payment_method": "mobile_money",
+            },
+            format="json",
+        )
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.data[0]["delivery_latitude"], "2.774700")
+        self.assertEqual(res.data[0]["delivery_longitude"], "32.299000")
+        self.assertEqual(res.data[0]["payment_method"], "mobile_money")
+
+    def test_order_rejects_partial_or_out_of_range_coordinates(self):
+        self.client.force_authenticate(self.farmer)
+        base = {
+            "items": [{"listing": self.seed.id, "quantity": 1}],
+            "delivery_address": "Gulu town",
+            "delivery_latitude": "2.7747",
+        }
+        self.assertEqual(self.client.post(URL, base, format="json").status_code, 400)
+        base["delivery_longitude"] = "190"
+        self.assertEqual(self.client.post(URL, base, format="json").status_code, 400)
 
     def test_multi_dealer_cart_is_split_into_one_order_per_dealer(self):
         res = self.place([(self.seed, 1), (self.fert, 2), (self.tools, 1)])

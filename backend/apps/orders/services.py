@@ -11,7 +11,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.catalog.models import Listing
 
-from .models import Order, OrderItem, OrderStatus
+from .models import Order, OrderItem, OrderStatus, PaymentMethod
 from .signals import order_placed, order_status_changed
 
 
@@ -45,7 +45,16 @@ def _merge_items(items):
 
 
 @transaction.atomic
-def place_orders(farmer, items, delivery_address, notes="", expected_total=None):
+def place_orders(
+    farmer,
+    items,
+    delivery_address,
+    notes="",
+    expected_total=None,
+    delivery_latitude=None,
+    delivery_longitude=None,
+    payment_method=PaymentMethod.CASH,
+):
     """Turn a cart into one Order per dealer. Returns the list of new orders.
 
     items: [{"listing": <listing id>, "quantity": <int>}, ...]
@@ -105,6 +114,9 @@ def place_orders(farmer, items, delivery_address, notes="", expected_total=None)
             farmer=farmer,
             dealer=dealer,
             delivery_address=delivery_address,
+            delivery_latitude=delivery_latitude,
+            delivery_longitude=delivery_longitude,
+            payment_method=payment_method,
             notes=notes,
         )
         total = Decimal("0.00")

@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { getOrders } from "../../api/ordersApi";
 import OrderCard from "../../components/orders/OrderCard";
-import { getOrderError } from "../../utils/orderHelpers";
-import "../../styles/orders.css";
+import { getErrorMessage } from "../../utils/formatters";
 
 const TABS = [
   { value: "", label: "All" },
@@ -39,9 +38,7 @@ export default function MyOrders() {
         setData(result);
         setError("");
       })
-      .catch((err) =>
-        active && setError(getOrderError(err, "Could not load your orders."))
-      )
+      .catch((err) => active && setError(getErrorMessage(err, "Could not load your orders.")))
       .finally(() => active && setLoading(false));
 
     return () => {

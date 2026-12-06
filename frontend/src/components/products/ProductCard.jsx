@@ -1,4 +1,3 @@
-import "../../styles/product-card.css";
 
 const PLACEHOLDER_IMAGE =
   "https://placehold.co/600x400?text=No+Product+Image";

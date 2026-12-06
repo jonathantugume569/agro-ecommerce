@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { getMe, login as loginRequest, register as registerRequest } from "../utils/requests";
+import { getMe, login as loginRequest, register as registerRequest } from "../api/accountsApi";
 import {
   clearSession,
   getAccessToken,

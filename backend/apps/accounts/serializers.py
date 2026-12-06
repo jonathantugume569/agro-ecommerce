@@ -12,7 +12,10 @@ from .models import DealerProfile, FarmerProfile, User, VerificationRequest
 class FarmerProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = FarmerProfile
-        fields = ["location", "district", "farm_size_acres", "main_crops"]
+        fields = [
+            "location", "district", "preferred_payment_method",
+            "farm_size_acres", "main_crops",
+        ]
 
 
 class DealerProfileSerializer(serializers.ModelSerializer):

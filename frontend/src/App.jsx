@@ -5,12 +5,6 @@ import AppRoutes from "./routes/AppRoutes";
 import { Toaster } from "sonner";
 import { AppProvider } from "./context/AppContext";
 import AppModal from "./components/common/Modal";
-import { useAppContext } from "./context/AppContext";
-
-function ModalHost() {
-  const { currentChild } = useAppContext();
-  return <AppModal>{currentChild}</AppModal>;
-}
 
 export default function App() {
   return (
@@ -19,8 +13,14 @@ export default function App() {
         <AuthProvider>
           <CartProvider>
             <AppRoutes />
-            <ModalHost />
-            <Toaster position="top-right" richColors />
+            <AppModal />
+            <Toaster
+              position="top-right"
+              richColors
+              closeButton
+              duration={4000}
+              visibleToasts={4}
+            />
           </CartProvider>
         </AuthProvider>
       </AppProvider>
