@@ -63,3 +63,18 @@ class LogisticsAPITests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertTrue(res.data["receipt_confirmed"])
         self.assertEqual(res.data["status"], "Delivered")
+
+    def test_dealer_cancellation_cancels_farmer_order(self):
+        self.order.status = "accepted"
+        self.order.save(update_fields=["status"])
+
+        self.client.force_authenticate(self.dealer)
+        res = self.client.post(
+            reverse("delivery-status", args=[self.order.id]),
+            {"status": "Cancelled", "note": "Dealer cancelled this delivery."},
+        )
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data["status"], "Cancelled")
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "cancelled")

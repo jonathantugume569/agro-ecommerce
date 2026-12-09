@@ -184,3 +184,15 @@ def reject_order(order, user):
         _fail(f"Only pending orders can be rejected (this one is {order.status}).")
     _restore_stock(order)
     return _change_status(order, OrderStatus.REJECTED)
+
+
+@transaction.atomic
+def cancel_order_by_dealer(order, user):
+    """Dealer cancellation also closes the linked order and restores stock."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.dealer_id != user.id:
+        raise PermissionDenied("This order is not yours to review.")
+    if order.status not in (OrderStatus.PENDING, OrderStatus.ACCEPTED):
+        _fail(f"A {order.status} order can't be cancelled.")
+    _restore_stock(order)
+    return _change_status(order, OrderStatus.CANCELLED)

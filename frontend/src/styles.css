@@ -16,37 +16,26 @@
   src: url("/fonts/PlayfairDisplay-VariableFont_wght.ttf") format("truetype");
 }
 
-:root {
-  color-scheme: light;
-  --agro-bg: #f6f7f5;
-  --agro-surface: #ffffff;
-  --agro-text: #1f2e23;
-  --agro-muted: #647568;
-  --agro-border: #e0e4e0;
-  --agro-green: #356b4d;
-  --agro-green-dark: #2a563d;
-  --agro-green-soft: #edf3ee;
-  --agro-danger: #b42318;
-  --agro-danger-soft: #fef0ef;
-  --agro-info: #245b82;
-  --agro-info-soft: #edf5fb;
-  --agro-warn: #835b0a;
-  --agro-warn-soft: #fff6e2;
+@theme {
+  --font-sans:
+    "Xmind", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Playfair Display", "Xmind", Georgia, serif;
 }
 
 @layer base {
   *,
   *::before,
   *::after {
-    @apply box-border;
-    font-family: "Xmind", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-      Roboto, "Helvetica Neue", Arial, sans-serif;
+    @apply box-border transition-all ease-in-out duration-300;
+  }
+
+  * {
+    @apply transition-all ease-in-out duration-300;
   }
 
   body {
-    @apply min-h-screen antialiased;
-    background: var(--agro-bg);
-    color: var(--agro-muted);
+    @apply min-h-screen bg-gray-50 font-sans text-gray-800 antialiased;
   }
 
   h1,
@@ -55,9 +44,7 @@
   h4,
   h5,
   h6 {
-    @apply font-bold tracking-tight;
-    color: var(--agro-text);
-    font-family: "Playfair Display", "Xmind", Georgia, serif;
+    @apply font-serif font-bold tracking-tight text-gray-900;
   }
 
   h1 {
@@ -81,822 +68,76 @@
   }
 
   h6 {
-    @apply text-sm font-semibold uppercase tracking-wider;
-    color: var(--agro-muted);
+    @apply text-sm font-semibold uppercase tracking-wider text-gray-600;
   }
 
   p {
-    @apply text-base leading-relaxed;
-    color: var(--agro-muted);
+    @apply text-base leading-relaxed text-gray-700;
   }
 
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
-  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+      [type="range"]
+    ),
   textarea {
-    @apply w-full rounded-lg border px-3 py-2 text-sm transition-colors;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-    color: var(--agro-text);
+    @apply w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 transition-colors;
   }
 
   input:focus,
-  select:focus,
   textarea:focus {
-    @apply outline-none ring-2 ring-slate-500/20;
-    border-color: var(--agro-green);
+    @apply border-green-600 outline-none ring-2 ring-green-600/20;
   }
 
   input:disabled,
-  select:disabled,
   textarea:disabled {
-    @apply cursor-not-allowed opacity-60;
-    background: #f3f6f3;
+    @apply cursor-not-allowed bg-gray-100 text-gray-500 opacity-70;
   }
 
   button {
-    @apply transition-colors;
-    font: inherit;
-  }
-}
-
-@layer components {
-  .page {
-    @apply mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-7xl flex-col gap-4 px-4 py-6;
+    @apply inline-flex space-x-2 items-center justify-center transition-colors font-sans p-3 rounded-lg font-semibold cursor-pointer hover:rounded-md hover:bg-gray-200;
   }
 
-  .muted {
-    color: var(--agro-muted);
+  button svg {
+    @apply size-4 shrink-0;
   }
 
-  .capitalize {
-    @apply capitalize;
+  button:has(> svg:only-child) {
+    @apply p-2.5;
   }
 
-  .route-loading {
-    @apply p-12 text-center;
-    color: var(--agro-muted);
+  button:has(> svg:only-child) svg {
+    @apply size-5;
   }
 
-  .stack {
-    @apply flex flex-col gap-4;
+  button span {
+    @apply font-sans font-semibold text-sm;
   }
 
-  .card {
-    @apply my-4 rounded-xl border p-5 shadow-sm;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-  }
-
-  .card h2,
-  .card h3 {
-    @apply mt-0;
-  }
-
-  .card.interactive {
-    @apply cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0;
-  }
-
-  .card.flat {
-    background: #f8faf8;
-  }
-
-  .card.accent {
-    border-color: #bfdfc9;
-    background: #f0f8f2;
-  }
-
-  .auth-page {
-    @apply flex min-h-[80vh] items-center justify-center px-4 py-6;
-  }
-
-  .auth-card {
-    @apply w-full max-w-md;
-  }
-
-  .auth-card-wide {
-    @apply max-w-2xl;
-  }
-
-  .auth-switch {
-    @apply mt-4 text-center;
-  }
-
-  .role-switch {
-    @apply my-4 flex gap-2;
-  }
-
-  .role-option {
-    @apply flex-1 cursor-pointer rounded-lg border px-3 py-2.5;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-    color: var(--agro-text);
-    font: inherit;
-  }
-
-  .role-option.active {
-    border-color: var(--agro-green);
-    background: var(--agro-green-soft);
-    color: var(--agro-green-dark);
-    @apply font-semibold;
-  }
-
-  .form-grid {
-    @apply grid grid-cols-1 gap-x-4 sm:grid-cols-2;
-  }
-
-  .form-field {
-    @apply my-2 flex flex-col gap-1.5;
-  }
-
-  .form-field label {
-    @apply text-sm font-medium;
-    color: var(--agro-text);
-  }
-
-  .form-field .hint,
-  .hint {
-    @apply mt-1 text-xs;
-    color: var(--agro-muted);
-  }
-
-  .form-field .field-error,
-  .error-text {
-    @apply mt-1 text-xs font-medium;
-    color: var(--agro-danger);
-  }
-
-  .req {
-    color: var(--agro-danger);
-  }
-
-  .has-error input,
-  .has-error select,
-  .has-error textarea,
-  .form-field.has-error .input {
-    border-color: var(--agro-danger);
-    color: var(--agro-danger);
-    @apply ring-2 ring-red-600/10;
-  }
-
-  .btn {
-    @apply inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 font-semibold transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
-  }
-
-  .btn.primary,
   .btn-primary {
-    @apply text-white;
-    background: var(--agro-green);
+    @apply px-5 bg-green-600 text-white hover:bg-green-800;
   }
 
-  .btn.primary:hover:not(:disabled),
-  .btn-primary:hover:not(:disabled) {
-    background: var(--agro-green-dark);
-  }
-
-  .btn.secondary,
   .btn-secondary {
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-    color: var(--agro-text);
-    @apply hover:bg-slate-100;
+    @apply px-5 bg-gray-300 text-gray-700 hover:bg-gray-500 hover:text-white;
   }
 
-  .btn.outlined {
-    border-color: var(--agro-green);
-    background: transparent;
-    color: var(--agro-green-dark);
-    @apply hover:bg-slate-100;
-  }
-
-  .btn.icon {
-    @apply aspect-square p-2;
-  }
-
-  .btn-danger {
-    @apply cursor-pointer rounded-lg border px-3.5 py-2 font-semibold;
-    border-color: #f5c5c1;
-    background: var(--agro-danger-soft);
-    color: var(--agro-danger);
-  }
-
-  .btn-danger:hover {
-    background: #fbdad7;
-  }
-
-  .btn-block {
-    @apply mt-1 w-full;
-  }
-
-  .btn-row {
-    @apply mt-2 flex gap-2;
-  }
-
-  .input {
-    @apply w-full rounded-lg px-3.5 py-2 text-sm transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-50;
-    color: var(--agro-text);
-  }
-
-  .input.outlined {
-    border: 1px solid var(--agro-border);
-    background: var(--agro-surface);
-    @apply hover:border-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20;
-  }
-
-  .input.filled {
-    border: 1px solid transparent;
-    background: #f1f5f1;
-    @apply focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/20;
-  }
-
-  .input.error,
-  .input:user-invalid {
-    border-color: var(--agro-danger);
-    color: var(--agro-danger);
-    @apply focus:border-red-700 focus:ring-2 focus:ring-red-600/20;
-  }
-
-  .alert {
-    @apply my-3 rounded-lg px-3.5 py-2.5;
-  }
-
-  .alert-info {
-    background: var(--agro-info-soft);
-    color: var(--agro-info);
-  }
-
-  .alert-success {
-    background: var(--agro-green-soft);
-    color: var(--agro-green-dark);
-  }
-
-  .alert-error {
-    background: var(--agro-danger-soft);
-    color: var(--agro-danger);
-  }
-
-  .badge,
-  .pill {
-    @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold;
-  }
-
-  .badge-verified,
-  .pill-approved,
-  .pill-role-farmer {
-    background: var(--agro-green-soft);
-    color: var(--agro-green-dark);
-  }
-
-  .badge-unverified,
-  .pill-pending,
-  .pill-role-admin {
-    background: var(--agro-warn-soft);
-    color: var(--agro-warn);
-  }
-
-  .pill-rejected {
-    background: var(--agro-danger-soft);
-    color: var(--agro-danger);
-  }
-
-  .pill-role-dealer {
-    background: var(--agro-info-soft);
-    color: var(--agro-info);
-  }
-
-  .pill {
-    @apply capitalize;
-  }
-
-  .details {
-    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3;
-  }
-
-  .details dt {
-    @apply text-xs;
-    color: var(--agro-muted);
-  }
-
-  .details dd {
-    @apply mt-0.5 font-semibold;
-    color: var(--agro-text);
-  }
-
-  .dealer-card,
-  .review-card,
-  .order-card {
-    @apply my-0;
-  }
-
-  .dealer-card-head,
-  .review-head,
-  .order-card-head {
-    @apply flex items-start justify-between gap-2;
-  }
-
-  .dealer-card-head h3,
-  .review-head h3,
-  .order-card-head h3 {
-    @apply m-0;
-  }
-
-  .dealer-card-footer,
-  .review-actions {
-    @apply mt-3;
-  }
-
-  .tabs {
-    @apply my-4 flex flex-wrap gap-1.5;
-  }
-
-  .tab {
-    @apply cursor-pointer rounded-full border px-3.5 py-2;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-    color: var(--agro-text);
-    font: inherit;
-  }
-
-  .tab.active {
-    border-color: var(--agro-green);
-    background: var(--agro-green);
-    @apply text-white;
-  }
-
-  .toolbar {
-    @apply my-4 flex flex-wrap gap-2.5;
-  }
-
-  .toolbar input {
-    @apply min-w-[220px] flex-1;
-  }
-
-  .toolbar select {
-    @apply w-auto;
-  }
-
-  .table-wrap {
-    @apply overflow-x-auto;
-  }
-
-  .table {
-    @apply w-full border-collapse border;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-  }
-
-  .table th,
-  .table td {
-    @apply border-b px-3 py-2.5 text-left;
-    border-color: var(--agro-border);
-  }
-
-  .table th {
-    @apply text-xs uppercase;
-    color: var(--agro-muted);
-  }
-
-  .pager {
-    @apply mt-5 flex items-center justify-between gap-3;
-  }
-
-  .history {
-    @apply m-0 list-none p-0;
-  }
-
-  .history li {
-    @apply border-b py-3 last:border-0;
-    border-color: var(--agro-border);
-  }
-
-  .history-head {
-    @apply mb-1 flex items-center gap-2.5;
-  }
-
-  .link {
-    @apply text-slate-700 hover:text-slate-950;
-  }
-
-  .link.underline {
-    @apply underline underline-offset-2;
-  }
-
-  .list {
-    @apply space-y-2 pl-5;
-    color: var(--agro-text);
-  }
-
-  .list.disc {
-    @apply list-disc marker:text-slate-500;
-  }
-
-  .list.numbered {
-    @apply list-decimal marker:font-semibold marker:text-slate-500;
-  }
-
-  .list.clean {
-    @apply list-none divide-y pl-0;
-    border-color: var(--agro-border);
-  }
-
-  .list.clean > li {
-    @apply py-2.5 first:pt-0 last:pb-0;
-  }
-
-  .categories-page,
-  .category-form,
-  .category-list-section {
-    @apply flex flex-col;
-  }
-
-  .categories-page {
-    @apply gap-6;
-  }
-
-  .category-form-card {
-    @apply rounded-xl border p-6;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-  }
-
-  .category-section-heading {
-    @apply mb-5 flex items-center justify-between;
-  }
-
-  .category-section-heading h2 {
-    @apply mb-1.5 mt-0 text-xl;
-  }
-
-  .category-section-heading p {
-    @apply m-0;
-  }
-
-  .category-form {
-    @apply gap-4;
-  }
-
-  .category-form .form-group {
-    @apply flex flex-col gap-2;
-  }
-
-  .category-form label {
-    @apply text-sm font-semibold;
-    color: var(--agro-text);
-  }
-
-  .category-form-actions {
-    @apply flex flex-wrap gap-3;
-  }
-
-  .category-list-section {
-    @apply gap-4;
-  }
-
-  .category-card-grid {
-    @apply grid gap-5;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  }
-
-  .category-card {
-    @apply flex flex-col gap-4 rounded-xl border p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-md;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-  }
-
-  .category-card-top {
-    @apply flex items-center justify-between;
-  }
-
-  .category-icon {
-    @apply flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-2xl;
-  }
-
-  .category-id {
-    @apply rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-600;
-  }
-
-  .category-card-content {
-    @apply flex-1;
-  }
-
-  .category-card-content h3 {
-    @apply mb-2 mt-0 text-lg;
-  }
-
-  .category-card-content p {
-    @apply m-0 text-sm leading-relaxed;
-  }
-
-  .category-card-actions {
-    @apply flex gap-2.5 border-t pt-3.5;
-    border-color: var(--agro-border);
-  }
-
-  .category-card-actions button {
-    @apply flex-1;
-  }
-
-  .category-empty {
-    @apply rounded-xl border border-dashed bg-slate-50 p-10 text-center;
-    border-color: var(--agro-border);
-  }
-
-  .category-empty h3 {
-    @apply mt-0;
-  }
-
-  .dash-head {
-    @apply mb-2 flex flex-wrap items-start justify-between gap-3;
-  }
-
-  .dash-head h1 {
-    @apply m-0;
-  }
-
-  .dash-title {
-    @apply flex flex-wrap items-center gap-2.5;
-  }
-
-  .stat-grid {
-    @apply my-4 grid gap-3.5;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  }
-
-  .stat-card,
-  .action-tile {
-    @apply flex flex-col gap-1 rounded-xl border p-4 no-underline transition-colors;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-    color: var(--agro-text);
-  }
-
-  a.stat-card:hover,
-  a.action-tile:hover {
-    border-color: var(--agro-green);
-    background: var(--agro-green-soft);
-  }
-
-  .stat-label,
-  .stat-hint,
-  .action-tile span {
-    @apply text-xs;
-    color: var(--agro-muted);
-  }
-
-  .stat-value {
-    @apply text-3xl leading-tight;
-  }
-
-  .stat-warn {
-    @apply border-l-4 border-l-amber-500;
-  }
-
-  .stat-good {
-    @apply border-l-4 border-l-green-700;
-  }
-
-  .dash-columns {
-    @apply grid gap-4;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  }
-
-  .dash-card {
-    @apply rounded-xl border p-5;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-  }
-
-  .dash-card h2 {
-    @apply mb-2.5 mt-0 text-base;
-  }
-
-  .dash-list {
-    @apply m-0 list-none p-0;
-  }
-
-  .dash-list li {
-    @apply flex items-center justify-between gap-2.5 border-b py-2.5 last:border-0;
-    border-color: var(--agro-border);
-  }
-
-  .dash-list small {
-    @apply block;
-    color: var(--agro-muted);
-  }
-
-  .dash-empty {
-    @apply my-1;
-    color: var(--agro-muted);
-  }
-
-  .action-grid {
-    @apply my-4 grid gap-3;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  }
-
-  .action-tile strong {
-    @apply text-base;
-  }
-
-  .action-tile.disabled {
-    @apply cursor-not-allowed opacity-50;
-  }
-
-  .verified-badge {
-    @apply inline-block rounded-full px-3 py-1.5 text-xs font-semibold;
-  }
-
-  .verified-badge.is-verified {
-    @apply bg-slate-100 text-slate-700;
-  }
-
-  .verified-badge.not-verified {
-    @apply bg-red-100 text-red-800;
-  }
-
-  .cart-layout {
-    @apply grid items-start gap-5;
-    grid-template-columns: minmax(0, 1fr) 20rem;
-  }
-
-  .modal-scrollbar-hidden {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  .modal-scrollbar-hidden::-webkit-scrollbar {
-    display: none;
-  }
-
-  .cart-item {
-    @apply my-0 flex flex-wrap justify-between gap-3;
-  }
-
-  .cart-item h3 {
-    @apply mb-0.5 mt-0;
-  }
-
-  .cart-item-side {
-    @apply flex flex-col items-end gap-2;
-  }
-
-  .qty {
-    @apply inline-flex items-center gap-1.5;
-  }
-
-  .qty button {
-    @apply h-8 w-8 p-0;
-  }
-
-  .qty input {
-    @apply w-14 text-center;
-  }
-
-  .summary-row {
-    @apply flex justify-between py-1.5;
-  }
-
-  .summary-total {
-    @apply mt-2 border-t pt-2.5 text-lg font-bold;
-    border-color: var(--agro-border);
-  }
-
-  .summary-group {
-    @apply my-2 font-semibold;
-  }
-
-  .order-card-head {
-    @apply flex-row flex-wrap items-center;
-  }
-
-  .order-lines {
-    @apply mt-3 list-none p-0;
-  }
-
-  .order-lines li {
-    @apply flex justify-between py-1;
-  }
-
-  .product-card {
-    @apply overflow-hidden rounded-xl border transition duration-200 hover:-translate-y-0.5 hover:shadow-md;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-  }
-
-  .product-card-image {
-    @apply h-[210px] w-full overflow-hidden bg-gray-100;
-  }
-
-  .product-card-image img {
-    @apply block h-full w-full object-cover;
-  }
-
-  .product-card-content {
-    @apply p-4;
-  }
-
-  .product-card-content h3 {
-    @apply my-2 text-lg;
-  }
-
-  .product-card-content p {
-    @apply text-sm leading-relaxed;
-  }
-
-  .product-category {
-    @apply inline-block text-xs font-semibold text-slate-700;
-  }
-
-  .product-unit {
-    @apply mt-2 inline-block text-xs text-gray-600;
-  }
-
-  .product-form {
-    @apply mx-auto my-5 w-full max-w-2xl rounded-xl border p-6;
-    border-color: var(--agro-border);
-    background: var(--agro-surface);
-  }
-
-  .product-form h2 {
-    @apply mb-5;
-  }
-
-  .product-form .form-group {
-    @apply mb-4 flex flex-col gap-2;
-  }
-
-  .product-form label {
-    @apply font-semibold;
-    color: var(--agro-text);
-  }
-
-  .product-form textarea {
-    @apply min-h-[110px] resize-y;
-  }
-
-  .product-form input[type="file"] {
-    @apply bg-gray-50 p-2.5;
-  }
-
-  .product-form small {
-    @apply text-xs;
-    color: var(--agro-muted);
-  }
-
-  .image-preview {
-    @apply my-5;
-  }
-
-  .image-preview img {
-    @apply mb-3 block h-[250px] w-full max-w-xs rounded-lg border object-cover;
-    border-color: var(--agro-border);
-  }
-
-  .image-preview button {
-    @apply cursor-pointer rounded-lg border-0 bg-red-700 px-3.5 py-2 text-white;
-  }
-
-  .product-form button[type="submit"] {
-    @apply w-full cursor-pointer rounded-lg border-0 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60;
-    background: var(--agro-green);
-  }
-
-  .form-error,
-  .form-success {
-    @apply mb-4 rounded-lg p-3;
-  }
-
-  .form-error {
-    background: var(--agro-danger-soft);
-    color: var(--agro-danger);
-  }
-
-  .form-success {
-    background: var(--agro-green-soft);
-    color: var(--agro-green-dark);
+  .btn-text {
+    @apply bg-transparent text-gray-800 hover:text-gray-900 hover:bg-gray-200;
   }
 }
 
-@media (max-width: 760px) {
-  .cart-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* Expressive Material Surfaces */
+.surface-container {
+  @apply rounded-2xl bg-slate-200 text-gray-900 p-6;
 }
 
-@media (max-width: 600px) {
-  .category-form-card,
-  .product-form {
-    @apply p-4;
-  }
+.surface-card {
+  @apply rounded-2xl border border-gray-200 bg-white shadow-sm;
+}
 
-  .category-card-grid {
-    @apply grid-cols-1;
-  }
+.surface-tonal {
+  @apply rounded-2xl border border-green-200 bg-green-50;
+}
 
-  .product-form {
-    @apply m-3;
-  }
-
-  .image-preview img {
-    @apply max-w-full;
-  }
+.surface-modal {
+  @apply rounded-3xl border border-gray-200 bg-white shadow-2xl;
 }

@@ -15,6 +15,11 @@ class Delivery(models.Model):
         validate_transition(self.status, new_status)
         self.status = new_status
         self.save(update_fields=["status"])
+
+        if new_status == "Cancelled" and self.order.status in ("pending", "accepted"):
+            from apps.orders.services import cancel_order_by_dealer
+            cancel_order_by_dealer(self.order, user)
+
         return DeliveryUpdate.objects.create(
             delivery=self, status=new_status, note=note, updated_by=user
         )
