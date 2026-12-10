@@ -11,12 +11,14 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import AgroMap from "../components/map";
+import AuthModal from "../components/authModal";
 import { useApp } from "../contexts/appContext";
 
 function CartPage() {
   const {
     user,
     openModal,
+    closeModal,
     cart,
     cartCount,
     cartTotal,
@@ -30,19 +32,22 @@ function CartPage() {
   const navigate = useNavigate();
 
   const [deliveryLocation, setDeliveryLocation] = useState(() =>
-    user?.profile?.location
+    user?.farmer_profile?.latitude != null &&
+    user?.farmer_profile?.longitude != null
       ? {
-          address: user.profile.location,
-          latitude: undefined,
-          longitude: undefined,
+          address:
+            user.farmer_profile.location_label ||
+            `${user.farmer_profile.latitude}, ${user.farmer_profile.longitude}`,
+          latitude: user.farmer_profile.latitude,
+          longitude: user.farmer_profile.longitude,
         }
       : null,
   );
   const draftLocationRef = useRef(deliveryLocation);
 
-  const [paymentMethod] = useState(
-    () => user?.profile?.preferred_payment_method || "mobile_money",
-  );
+  const [fulfillmentType, setFulfillmentType] = useState("DELIVERY");
+  const [paymentMethod, setPaymentMethod] = useState("MOMO");
+  const [payerPhone, setPayerPhone] = useState(() => user?.phone_number || "");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -79,12 +84,20 @@ function CartPage() {
     e.preventDefault();
 
     if (!user) {
-      notify.info("Please sign in to complete your order.");
-      openModal({ type: "login" });
+      notify.info("Please sign in as a farmer to complete your order.");
+      openModal({
+        title: "Sign in to checkout",
+        description: "Sign in or create a farmer account to place your order.",
+        content: <AuthModal onSuccess={closeModal} />,
+      });
       return;
     }
 
-    if (!deliveryLocation?.address?.trim()) {
+    if (
+      fulfillmentType === "DELIVERY" &&
+      (deliveryLocation?.latitude == null ||
+        deliveryLocation?.longitude == null)
+    ) {
       notify.warning("Please select a delivery location on the map.");
       return;
     }
@@ -92,14 +105,18 @@ function CartPage() {
     setIsSubmitting(true);
     try {
       await placeOrder({
-        delivery_address: deliveryLocation.address.trim(),
-        ...(deliveryLocation.latitude != null && {
-          delivery_latitude: deliveryLocation.latitude,
-        }),
-        ...(deliveryLocation.longitude != null && {
-          delivery_longitude: deliveryLocation.longitude,
-        }),
+        fulfillment_type: fulfillmentType,
         payment_method: paymentMethod,
+        ...(paymentMethod === "MOMO" && payerPhone.trim()
+          ? { payer_phone: payerPhone.trim() }
+          : {}),
+        ...(fulfillmentType === "DELIVERY" && deliveryLocation
+          ? {
+              dropoff_latitude: deliveryLocation.latitude,
+              dropoff_longitude: deliveryLocation.longitude,
+              dropoff_label: deliveryLocation.address || "",
+            }
+          : {}),
         notes: notes.trim(),
       });
       navigate("/dashboard/orders");
@@ -119,12 +136,14 @@ function CartPage() {
         <div>
           <h3>Your cart is empty</h3>
           <p className="mt-2 text-sm text-gray-500">
-            Browse agricultural inputs and add listings from verified dealers.
+            Browse agricultural inputs and add products from verified dealers.
           </p>
         </div>
-        <Link to="/" className="btn-primary">
-          <ArrowLeftIcon size={16} weight="bold" />
-          <span>Continue Shopping</span>
+        <Link to="/">
+          <button type="button" className="btn-primary">
+            <ArrowLeftIcon size={16} weight="bold" />
+            <span>Continue Shopping</span>
+          </button>
         </Link>
       </section>
     );
@@ -150,14 +169,14 @@ function CartPage() {
         </div>
 
         <div className="flex flex-col gap-2">
-          {cart.map(({ listing, quantity }) => {
-            const { product, dealer } = listing;
-            const unitPrice = parseFloat(listing.price) || 0;
+          {cart.map(({ product, quantity }) => {
+            if (!product) return null;
+            const unitPrice = parseFloat(product.price) || 0;
             const subtotal = unitPrice * quantity;
 
             return (
               <article
-                key={listing.id}
+                key={product.id}
                 className="flex flex-col gap-4 rounded-xl bg-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 {/* Product Thumbnail & Meta */}
@@ -196,15 +215,15 @@ function CartPage() {
                         {product.name}
                       </Link>
 
-                      <div className="mt-2 flex items-center gap-2 font-serif text-xs normal-case text-gray-600">
-                        <span className="truncate">{dealer.business_name}</span>
-                        {dealer.is_verified && (
-                          <SealCheckIcon
-                            size={14}
-                            weight="fill"
-                            className="shrink-0 text-green-600"
-                          />
-                        )}
+                      <div className="mt-2 flex items-center gap-2 text-xs normal-case text-gray-600">
+                        <span className="truncate">
+                          {product.dealership_name}
+                        </span>
+                        <SealCheckIcon
+                          size={14}
+                          weight="fill"
+                          className="shrink-0 text-green-600"
+                        />
                       </div>
                     </div>
                   </div>
@@ -212,7 +231,7 @@ function CartPage() {
                   <button
                     type="button"
                     aria-label="Remove item"
-                    onClick={() => removeFromCart(listing.id)}
+                    onClick={() => removeFromCart(product.id)}
                     className="btn-text text-red-600!"
                   >
                     <TrashIcon size={16} />
@@ -231,7 +250,7 @@ function CartPage() {
                         type="button"
                         aria-label="Decrease quantity"
                         onClick={() =>
-                          updateCartQuantity(listing.id, quantity - 1)
+                          updateCartQuantity(product.id, quantity - 1)
                         }
                         className="btn-text rounded-full!"
                       >
@@ -245,9 +264,9 @@ function CartPage() {
                       <button
                         type="button"
                         aria-label="Increase quantity"
-                        disabled={quantity >= listing.stock}
+                        disabled={quantity >= product.stock_quantity}
                         onClick={() =>
-                          updateCartQuantity(listing.id, quantity + 1)
+                          updateCartQuantity(product.id, quantity + 1)
                         }
                         className="btn-text rounded-full! disabled:cursor-not-allowed disabled:opacity-40"
                       >
@@ -269,52 +288,125 @@ function CartPage() {
       >
         <h3 className="border-b border-gray-200 pb-4">Checkout</h3>
 
-        {/* Delivery Location (Select on Map) */}
+        {/* Fulfillment Type */}
         <div className="flex flex-col gap-2">
-          <label>Delivery Location</label>
+          <label>Fulfillment</label>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setFulfillmentType("DELIVERY")}
+              className={
+                fulfillmentType === "DELIVERY"
+                  ? "btn-primary justify-center"
+                  : "btn-secondary justify-center"
+              }
+            >
+              <span>Delivery</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFulfillmentType("PICKUP")}
+              className={
+                fulfillmentType === "PICKUP"
+                  ? "btn-primary justify-center"
+                  : "btn-secondary justify-center"
+              }
+            >
+              <span>Self Pickup</span>
+            </button>
+          </div>
+        </div>
 
-          {deliveryLocation ? (
-            <div className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-slate-100 p-4">
-              <div className="flex items-start gap-2">
-                <MapPinIcon
-                  size={18}
-                  weight="fill"
-                  className="shrink-0 text-green-600"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-gray-900">
-                    {deliveryLocation.address}
-                  </p>
-                  {deliveryLocation.latitude != null &&
-                    deliveryLocation.longitude != null && (
-                      <p className="text-xs text-gray-500">
-                        {deliveryLocation.latitude},{" "}
-                        {deliveryLocation.longitude}
-                      </p>
-                    )}
+        {/* Delivery Location (Select on Map - hidden for Self Pickup) */}
+        {fulfillmentType === "DELIVERY" && (
+          <div className="flex flex-col gap-2">
+            <label>Delivery Location</label>
+
+            {deliveryLocation ? (
+              <div className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-slate-100 p-4">
+                <div className="flex items-start gap-2">
+                  <MapPinIcon
+                    size={18}
+                    weight="fill"
+                    className="shrink-0 text-green-600"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-gray-900">
+                      {deliveryLocation.address}
+                    </p>
+                    {deliveryLocation.latitude != null &&
+                      deliveryLocation.longitude != null && (
+                        <p className="text-xs text-gray-500">
+                          {deliveryLocation.latitude},{" "}
+                          {deliveryLocation.longitude}
+                        </p>
+                      )}
+                  </div>
                 </div>
-              </div>
 
+                <button
+                  type="button"
+                  onClick={handleOpenMapPicker}
+                  className="btn-secondary w-full justify-center"
+                >
+                  <MapPinIcon size={16} />
+                  <span>Change on Map</span>
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
                 onClick={handleOpenMapPicker}
                 className="btn-secondary w-full justify-center"
               >
                 <MapPinIcon size={16} />
-                <span>Change on Map</span>
+                <span>Select on Map</span>
               </button>
-            </div>
-          ) : (
+            )}
+          </div>
+        )}
+
+        {/* Payment Method */}
+        <div className="flex flex-col gap-2">
+          <label>Payment Method</label>
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={handleOpenMapPicker}
-              className="btn-secondary w-full justify-center"
+              onClick={() => setPaymentMethod("MOMO")}
+              className={
+                paymentMethod === "MOMO"
+                  ? "btn-primary justify-center"
+                  : "btn-secondary justify-center"
+              }
             >
-              <MapPinIcon size={16} />
-              <span>Select on Map</span>
+              <span>Mobile Money</span>
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => setPaymentMethod("CASH")}
+              className={
+                paymentMethod === "CASH"
+                  ? "btn-primary justify-center"
+                  : "btn-secondary justify-center"
+              }
+            >
+              <span>Cash</span>
+            </button>
+          </div>
         </div>
+
+        {paymentMethod === "MOMO" && (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="payer_phone">MoMo Phone Number</label>
+            <input
+              id="payer_phone"
+              type="tel"
+              value={payerPhone}
+              onChange={(e) => setPayerPhone(e.target.value)}
+              placeholder="+2567..."
+            />
+          </div>
+        )}
 
         {/* Order Notes */}
         <div className="flex flex-col gap-2">

@@ -20,6 +20,8 @@ import {
   fulfillOrderItem,
   loginUser,
   rejectOrderItem,
+  registerDealer,
+  registerFarmer,
   setUnauthorizedHandler,
   updateDelivery,
 } from "../services/requests";
@@ -109,7 +111,7 @@ export function AppProvider({ children }) {
 
   // Role-Aware Order Loaders
   const refreshOrders = useCallback(
-    async (activeUser = user, params = {}) => {
+    async (activeUser, params = {}) => {
       if (!localStorage.getItem(STORAGE_KEYS.ACCESS) || !activeUser) return;
 
       if (activeUser.role === "FARMER") {
@@ -120,7 +122,7 @@ export function AppProvider({ children }) {
         setDealerOrderItems(extractList(data));
       }
     },
-    [user]
+    []
   );
 
   const refreshMe = useCallback(async () => {
@@ -175,6 +177,20 @@ export function AppProvider({ children }) {
       return data.user;
     },
     [notify, refreshOrders]
+  );
+
+  const register = useCallback(
+    async (role, payload) => {
+      const createAccount = role === "DEALER" ? registerDealer : registerFarmer;
+      await notify.promise(createAccount(payload), {
+        loading: "Creating your account...",
+        success: "Account created. Signing you in...",
+        error: (err) =>
+          err instanceof Error ? err.message : "Could not create account",
+      });
+      return login(payload.username.trim(), payload.password);
+    },
+    [login, notify]
   );
 
   // Cart Actions (Product-based)
@@ -405,6 +421,7 @@ export function AppProvider({ children }) {
     user,
     init,
     login,
+    register,
     logout,
     refreshMe,
     categories,

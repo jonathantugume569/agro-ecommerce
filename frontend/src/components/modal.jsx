@@ -28,6 +28,8 @@ function ModalCard() {
 
   useEffect(() => {
     if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         onCancel?.();
@@ -35,7 +37,10 @@ function ModalCard() {
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isOpen, onCancel, closeModal]);
 
   if (!isOpen) return null;
@@ -71,11 +76,11 @@ function ModalCard() {
       aria-modal="true"
       aria-labelledby={title ? "modal-title" : undefined}
       onClick={handleClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`surface-container flex max-h-[90vh] w-full flex-col gap-4 overflow-hidden bg-white p-4 shadow-xl ${
+        className={`surface-modal flex max-h-[90dvh] w-full flex-col gap-4 overflow-hidden rounded-b-none p-4 sm:rounded-2xl sm:p-6 ${
           SIZE_CLASSES[size] || SIZE_CLASSES.md
         }`}
       >
@@ -99,7 +104,7 @@ function ModalCard() {
         </div>
 
         {/* Body */}
-        {content && <div className="overflow-y-auto">{content}</div>}
+        {content && <div className="min-h-0 overflow-y-auto overscroll-contain">{content}</div>}
 
         {/* Footer (shown automatically when onConfirm is provided) */}
         {onConfirm && (

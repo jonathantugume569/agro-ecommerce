@@ -1,130 +1,173 @@
 import { useEffect, useState } from "react";
-import { XIcon } from "@phosphor-icons/react";
-import { useApp } from "../contexts/appContext";
+import {
+  MapContainer,
+  Marker,
+  Popup,
+  TileLayer,
+  useMapEvents,
+} from "react-leaflet";
+import { useNavigate } from "react-router-dom";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 
-const SIZE_CLASSES = {
-  sm: "max-w-sm",
-  md: "max-w-md",
-  lg: "max-w-2xl",
-  xl: "max-w-4xl",
-};
+import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
+import markerIcon from "leaflet/dist/images/marker-icon.png";
+import markerShadow from "leaflet/dist/images/marker-shadow.png";
 
-function ModalCard() {
-  const { modal, closeModal } = useApp();
-  const [isConfirming, setIsConfirming] = useState(false);
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: markerIcon2x,
+  iconUrl: markerIcon,
+  shadowUrl: markerShadow,
+});
 
-  const {
-    isOpen,
-    title,
-    description,
-    variant = "default",
-    confirmText = "Confirm",
-    cancelText = "Cancel",
-    size = "md",
-    content,
-    onConfirm,
-    onCancel,
-  } = modal || {};
+const KAMPALA_CENTER = [0.3476, 32.5825];
+
+function ClickHandler({ onPick }) {
+  useMapEvents({
+    click(e) {
+      onPick(e.latlng.lat, e.latlng.lng);
+    },
+  });
+  return null;
+}
+
+function AgroMap({
+  mode = "select",
+  selectedLocation = null,
+  onSelect,
+  markers = [],
+  heightClass = "h-96 md:h-112",
+}) {
+  const navigate = useNavigate();
+
+  const [pin, setPin] = useState(() =>
+    selectedLocation?.latitude != null && selectedLocation?.longitude != null
+      ? {
+          lat: Number(selectedLocation.latitude),
+          lng: Number(selectedLocation.longitude),
+          label: selectedLocation.address || "",
+        }
+      : null,
+  );
 
   useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        onCancel?.();
-        closeModal();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onCancel, closeModal]);
-
-  if (!isOpen) return null;
-
-  const handleClose = () => {
-    if (isConfirming) return;
-    onCancel?.();
-    closeModal();
-  };
-
-  const handleConfirm = async () => {
-    if (!onConfirm) {
-      closeModal();
-      return;
+    if (
+      selectedLocation?.latitude != null &&
+      selectedLocation?.longitude != null
+    ) {
+      setPin({
+        lat: Number(selectedLocation.latitude),
+        lng: Number(selectedLocation.longitude),
+        label: selectedLocation.address || "",
+      });
     }
-    setIsConfirming(true);
+  }, [selectedLocation]);
+
+  const handlePick = async (lat, lng) => {
+    const roundedLat = Number(lat.toFixed(6));
+    const roundedLng = Number(lng.toFixed(6));
+    const fallbackLabel = `${roundedLat}, ${roundedLng}`;
+
+    setPin({ lat: roundedLat, lng: roundedLng, label: fallbackLabel });
+    onSelect?.({
+      latitude: roundedLat,
+      longitude: roundedLng,
+      address: fallbackLabel,
+    });
+
     try {
-      await onConfirm();
-      closeModal();
-    } finally {
-      setIsConfirming(false);
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${roundedLat}&lon=${roundedLng}`,
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const label =
+          data.display_name?.split(",").slice(0, 3).join(",").trim() ||
+          fallbackLabel;
+        setPin({ lat: roundedLat, lng: roundedLng, label });
+        onSelect?.({
+          latitude: roundedLat,
+          longitude: roundedLng,
+          address: label,
+        });
+      }
+    } catch {
+      // Keep coordinate label if offline
     }
   };
 
-  const confirmBtnClass =
-    variant === "danger"
-      ? "btn-primary bg-red-600! hover:bg-red-700!"
-      : "btn-primary";
+  const center = pin
+    ? [pin.lat, pin.lng]
+    : markers.length > 0
+      ? [Number(markers[0].lat), Number(markers[0].lng)]
+      : KAMPALA_CENTER;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={title ? "modal-title" : undefined}
-      onClick={handleClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-    >
+    <div className="flex flex-col gap-2">
       <div
-        onClick={(e) => e.stopPropagation()}
-        className={`surface-container flex max-h-[90vh] w-full flex-col gap-4 overflow-hidden bg-white p-4 shadow-xl ${
-          SIZE_CLASSES[size] || SIZE_CLASSES.md
-        }`}
+        className={`${heightClass} w-full overflow-hidden rounded-xl border border-gray-200`}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-gray-200 pb-4">
-          <div className="flex flex-col gap-2">
-            {title && <h3 id="modal-title">{title}</h3>}
-            {description && (
-              <p className="text-sm text-gray-500">{description}</p>
-            )}
-          </div>
+        <MapContainer
+          center={center}
+          zoom={12}
+          className="z-0 h-full w-full"
+          scrollWheelZoom
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
 
-          <button
-            type="button"
-            aria-label="Close modal"
-            onClick={handleClose}
-            className="btn-text"
-          >
-            <XIcon size={18} />
-          </button>
-        </div>
+          {mode === "select" && <ClickHandler onPick={handlePick} />}
 
-        {/* Body */}
-        {content && <div className="overflow-y-auto">{content}</div>}
+          {pin && (
+            <Marker position={[pin.lat, pin.lng]}>
+              <Popup>{pin.label || "Selected Location"}</Popup>
+            </Marker>
+          )}
 
-        {/* Footer (shown automatically when onConfirm is provided) */}
-        {onConfirm && (
-          <div className="flex items-center justify-end gap-2 border-t border-gray-200 pt-4">
-            <button
-              type="button"
-              onClick={handleClose}
-              disabled={isConfirming}
-              className="btn-secondary"
+          {markers.map((m, i) => (
+            <Marker
+              key={m.id || i}
+              position={[Number(m.lat), Number(m.lng)]}
+              eventHandlers={
+                m.to
+                  ? {
+                      click: () => navigate(m.to),
+                    }
+                  : undefined
+              }
             >
-              <span>{cancelText}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirm}
-              disabled={isConfirming}
-              className={`${confirmBtnClass} disabled:cursor-not-allowed disabled:opacity-50`}
-            >
-              <span>{isConfirming ? "Please wait..." : confirmText}</span>
-            </button>
-          </div>
-        )}
+              {m.label && (
+                <Popup>
+                  {m.to ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate(m.to)}
+                      className="p-0! text-left text-xs font-semibold text-slate-900 underline hover:bg-transparent!"
+                    >
+                      {m.label}
+                    </button>
+                  ) : (
+                    <span>{m.label}</span>
+                  )}
+                </Popup>
+              )}
+            </Marker>
+          ))}
+        </MapContainer>
       </div>
+
+      {mode === "select" && (
+        <p className="text-xs text-gray-500">
+          {pin
+            ? `Pinned: ${pin.label} (${pin.lat}, ${pin.lng})`
+            : "Click anywhere on the map to drop your pin."}
+        </p>
+      )}
     </div>
   );
 }
 
-export default ModalCard;
+export default AgroMap;

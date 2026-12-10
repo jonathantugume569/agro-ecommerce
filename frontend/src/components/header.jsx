@@ -3,11 +3,13 @@ import {
   ListIcon,
   MagnifyingGlassIcon,
   ShoppingCartIcon,
+  UserCircleDashedIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../contexts/appContext";
+import AuthModal from "./authModal";
 
 const navItems = [
   {
@@ -23,21 +25,50 @@ const navItems = [
   {
     label: "Dashboard",
     children: [
+      { to: "/dashboard", label: "Overview", end: true },
       { to: "/dashboard/orders", label: "Orders", end: true },
-      { to: "/dashboard/dealers", label: "Dealers", end: true },
+      { to: "/dashboard/deliveries", label: "Deliveries", end: true },
+      { to: "/dashboard/verification", label: "Verifications", end: true },
     ],
   },
   {
     label: "Contact Us",
     children: [
-      { to: "mailto:info@agroecom.com", label: "Email", end: true },
-      { to: "tel:+1234567890", label: "Phone", end: true },
+      { to: "mailto:info@agroecom.com", label: "Email", end: true, external: true },
+      { to: "tel:+1234567890", label: "Phone", end: true, external: true },
     ],
   },
 ];
 
+function SearchModalForm({ onDone }) {
+  const { refreshCatalog } = useApp();
+  const [term, setTerm] = useState("");
+
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    await refreshCatalog({ search: term.trim() || undefined });
+    onDone();
+  };
+
+  return (
+    <form onSubmit={handleSearch} className="flex gap-2">
+      <input
+        type="text"
+        autoFocus
+        value={term}
+        onChange={(e) => setTerm(e.target.value)}
+        placeholder="Search seeds, tools, fertilizers, dealers..."
+        className="flex-1"
+      />
+      <button type="submit" className="btn-primary">
+        <span>Search</span>
+      </button>
+    </form>
+  );
+}
+
 function Header() {
-  const { user, logout, cartCount, openModal } = useApp();
+  const { user, logout, cartCount, openModal, closeModal } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const closeMenu = () => setMenuOpen(false);
@@ -45,6 +76,30 @@ function Header() {
   const { pathname } = useLocation();
   const navRef = useRef(null);
   const navigate = useNavigate();
+
+  const handleOpenLogin = () => {
+    openModal({
+      title: "Welcome to AgroEcom",
+      description: "Sign in or create an account to continue.",
+      size: "md",
+      content: <AuthModal onSuccess={closeModal} />,
+    });
+  };
+
+  const handleOpenSearch = () => {
+    openModal({
+      title: "Search Marketplace",
+      size: "md",
+      content: (
+        <SearchModalForm
+          onDone={() => {
+            closeModal();
+            if (pathname !== "/") navigate("/");
+          }}
+        />
+      ),
+    });
+  };
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -61,7 +116,7 @@ function Header() {
   }, [pathname]);
 
   return (
-    <header className="h-16 border-b border-gray-300">
+    <header className="h-16 border-b border-gray-300 bg-white">
       <section className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 xl:px-0">
         {/* Left Side */}
         <div className="flex items-center">
@@ -159,6 +214,16 @@ function Header() {
                 </div>
               );
             })}
+            <NavLink
+              to="/dashboard/orders"
+              className={({ isActive }) =>
+                `text-sm font-medium transition-colors ${
+                  isActive ? "text-green-700" : "text-gray-800 hover:text-green-700"
+                }`
+              }
+            >
+              Orders
+            </NavLink>
           </nav>
         </div>
 
@@ -181,19 +246,12 @@ function Header() {
             <ListIcon />
           </button>
 
-          <div className="hidden items-center space-x-4 md:flex">
-            <button
-              type="button"
-              className="btn-text text-xl!"
-              onClick={() => openModal({ type: "search" })}
-            >
-              <MagnifyingGlassIcon />
-            </button>
+          <div className="hidden items-center md:flex">
 
             <button
               type="button"
               className="btn-text"
-              onClick={() => openModal({ type: "cart" })}
+              onClick={() => navigate("/cart")}
             >
               <ShoppingCartIcon />
               <span>Cart{cartCount > 0 ? ` (${cartCount})` : ""}</span>
@@ -206,9 +264,10 @@ function Header() {
             ) : (
               <button
                 type="button"
-                className="btn-primary"
-                onClick={() => openModal({ type: "login" })}
+                className="btn-text"
+                onClick={handleOpenLogin}
               >
+                <UserCircleDashedIcon />
                 <span>Login</span>
               </button>
             )}
@@ -290,7 +349,7 @@ function Header() {
               {user ? (
                 <button
                   type="button"
-                  className="btn-primary flex-1!"
+                  className="btn-secondary flex-1!"
                   onClick={() => {
                     closeMenu();
                     logout();
@@ -301,10 +360,10 @@ function Header() {
               ) : (
                 <button
                   type="button"
-                  className="btn-primary flex-1!"
+                  className="btn-secondary flex-1!"
                   onClick={() => {
                     closeMenu();
-                    openModal({ type: "login" });
+                    handleOpenLogin();
                   }}
                 >
                   <span>Login</span>

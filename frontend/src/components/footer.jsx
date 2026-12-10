@@ -18,7 +18,7 @@ function Footer() {
                 alt="AgroEcom Logo"
                 className="h-10 w-auto"
               />
-              <div className="flex items-center space-x-1 font-serif! text-xl leading-none font-bold tracking-tight">
+              <div className="flex items-center space-x-1 text-xl leading-none font-bold tracking-tight">
                 <span className="text-gray-900">Agro</span>
                 <span className="text-green-600">Ecom</span>
               </div>
@@ -78,7 +78,7 @@ function Footer() {
                 My Orders
               </Link>
               <Link
-                to="/dashboard/dealers"
+                to="/dashboard/verification"
                 className="transition-colors hover:text-green-700"
               >
                 Dealer Portal
