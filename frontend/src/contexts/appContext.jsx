@@ -8,20 +8,26 @@ import React, {
 } from "react";
 import { toast } from "sonner";
 import {
-  cancelOrderRequest,
+  acceptOrderItem,
+  confirmOrderPayment,
   createOrder,
   fetchCategories,
   fetchCurrentUser,
-  fetchDealers,
-  fetchListings,
+  fetchDealerOrderItems,
+  fetchDealerships,
   fetchOrders,
   fetchProducts,
+  fulfillOrderItem,
   loginUser,
+  rejectOrderItem,
   setUnauthorizedHandler,
+  updateDelivery,
 } from "../services/requests";
 import { STORAGE_KEYS } from "../common/types";
 
 const AppContext = createContext(undefined);
+
+const extractList = (res) => (Array.isArray(res) ? res : res?.results || []);
 
 export function AppProvider({ children }) {
   const [isInitializing, setIsInitializing] = useState(true);
@@ -30,11 +36,11 @@ export function AppProvider({ children }) {
   // Domain Data
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
-  const [listings, setListings] = useState([]);
-  const [dealers, setDealers] = useState([]);
+  const [dealerships, setDealerships] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [dealerOrderItems, setDealerOrderItems] = useState([]);
 
-  // Cart State
+  // Cart State (stores { product, quantity })
   const [cart, setCart] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.CART);
@@ -81,31 +87,47 @@ export function AppProvider({ children }) {
     localStorage.removeItem(STORAGE_KEYS.REFRESH);
     setUser(null);
     setOrders([]);
+    setDealerOrderItems([]);
   }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(logout);
   }, [logout]);
 
-  // Loaders & Init
-  const refreshCatalog = useCallback(async () => {
-    const [catData, prodData, listData, dealerData] = await Promise.all([
+  // Catalog & Map Bounds Loader
+  const refreshCatalog = useCallback(async (productParams = {}) => {
+    const [catData, prodData, dealerData] = await Promise.all([
       fetchCategories(),
-      fetchProducts({ page_size: 50 }),
-      fetchListings({ in_stock: true, page_size: 50 }),
-      fetchDealers({ page_size: 50 }),
+      fetchProducts(productParams),
+      fetchDealerships(),
     ]);
 
-    setCategories(catData);
-    setProducts(prodData.results);
-    setListings(listData.results);
-    setDealers(dealerData.results);
+    setCategories(extractList(catData));
+    setProducts(extractList(prodData));
+    setDealerships(extractList(dealerData));
   }, []);
 
-  const refreshOrders = useCallback(async (status) => {
-    if (!localStorage.getItem(STORAGE_KEYS.ACCESS)) return;
-    const data = await fetchOrders({ status, page_size: 50 });
-    setOrders(data.results);
+  // Role-Aware Order Loaders
+  const refreshOrders = useCallback(
+    async (activeUser = user, params = {}) => {
+      if (!localStorage.getItem(STORAGE_KEYS.ACCESS) || !activeUser) return;
+
+      if (activeUser.role === "FARMER") {
+        const data = await fetchOrders(params);
+        setOrders(extractList(data));
+      } else if (activeUser.role === "DEALER" && activeUser.is_verified) {
+        const data = await fetchDealerOrderItems(params);
+        setDealerOrderItems(extractList(data));
+      }
+    },
+    [user]
+  );
+
+  const refreshMe = useCallback(async () => {
+    if (!localStorage.getItem(STORAGE_KEYS.ACCESS)) return null;
+    const me = await fetchCurrentUser();
+    setUser(me);
+    return me;
   }, []);
 
   const init = useCallback(async () => {
@@ -117,7 +139,7 @@ export function AppProvider({ children }) {
         tasks.push(
           fetchCurrentUser().then(async (me) => {
             setUser(me);
-            await refreshOrders();
+            await refreshOrders(me);
           })
         );
       }
@@ -149,60 +171,66 @@ export function AppProvider({ children }) {
       localStorage.setItem(STORAGE_KEYS.ACCESS, data.access);
       localStorage.setItem(STORAGE_KEYS.REFRESH, data.refresh);
       setUser(data.user);
-      await refreshOrders();
+      await refreshOrders(data.user);
+      return data.user;
     },
     [notify, refreshOrders]
   );
 
-  // Cart Actions
+  // Cart Actions (Product-based)
   const addToCart = useCallback(
-    (listing, quantity = 1) => {
-      if (!listing.is_active || listing.stock < 1) {
-        notify.warning("This listing is currently out of stock.");
+    (product, quantity = 1) => {
+      if (!product.is_available || product.stock_quantity < 1) {
+        notify.warning("This product is currently out of stock.");
         return;
       }
 
       setCart((prev) => {
-        const existing = prev.find((item) => item.listing.id === listing.id);
+        const existing = prev.find((item) => item.product.id === product.id);
         if (existing) {
-          const nextQty = Math.min(existing.quantity + quantity, listing.stock);
+          const nextQty = Math.min(
+            existing.quantity + quantity,
+            product.stock_quantity
+          );
           if (nextQty === existing.quantity) {
-            notify.info(`Maximum available stock (${listing.stock}) reached.`);
+            notify.info(
+              `Maximum available stock (${product.stock_quantity}) reached.`
+            );
             return prev;
           }
-          notify.success(`Updated ${listing.product.name} quantity (${nextQty})`);
+          notify.success(`Updated ${product.name} quantity (${nextQty})`);
           return prev.map((item) =>
-            item.listing.id === listing.id
+            item.product.id === product.id
               ? { ...item, quantity: nextQty }
               : item
           );
         }
 
-        const safeQty = Math.min(quantity, listing.stock);
-        notify.success(`Added ${listing.product.name} to cart`);
-        return [...prev, { listing, quantity: safeQty }];
+        const safeQty = Math.min(quantity, product.stock_quantity);
+        notify.success(`Added ${product.name} to cart`);
+        return [...prev, { product, quantity: safeQty }];
       });
     },
     [notify]
   );
 
-  const updateCartQuantity = useCallback((listingId, quantity) => {
+  const updateCartQuantity = useCallback((productId, quantity) => {
     if (quantity <= 0) {
-      setCart((prev) => prev.filter((item) => item.listing.id !== listingId));
+      setCart((prev) => prev.filter((item) => item.product.id !== productId));
       return;
     }
     setCart((prev) =>
       prev.map((item) =>
-        item.listing.id === listingId
-          ? { ...item, quantity: Math.min(quantity, item.listing.stock) }
+        item.product.id === productId
+          ? { ...item, quantity: Math.min(quantity, item.product.stock_quantity) }
           : item
       )
     );
   }, []);
 
   const removeFromCart = useCallback(
-    (listingId) => {
-      setCart((prev) => prev.filter((item) => item.listing.id !== listingId));
+    (productId) => {
+      setCart((prev) => prev.filter((item) => item.product.id !== productId));
       notify.info("Item removed from cart");
     },
     [notify]
@@ -218,106 +246,158 @@ export function AppProvider({ children }) {
   const cartTotal = useMemo(
     () =>
       cart.reduce(
-        (sum, item) => sum + parseFloat(item.listing.price) * item.quantity,
+        (sum, item) => sum + parseFloat(item.product.price) * item.quantity,
         0
       ),
     [cart]
   );
 
-  // Order Actions
+  // Farmer Checkout & Payment Confirmation
   const placeOrder = useCallback(
     async (payload) => {
       if (cart.length === 0) {
         notify.warning("Your cart is empty.");
-        return [];
+        return null;
       }
 
       const body = {
         ...payload,
         items: cart.map((c) => ({
-          listing: c.listing.id,
+          product_id: c.product.id,
           quantity: c.quantity,
         })),
-        expected_total: cartTotal.toFixed(2),
       };
 
-      const createdOrders = await notify.promise(createOrder(body), {
+      const createdOrder = await notify.promise(createOrder(body), {
         loading: "Placing your order...",
-        success: (res) =>
-          `Placed ${res.length} order${res.length > 1 ? "s" : ""} successfully!`,
+        success: "Order placed successfully!",
         error: (err) =>
           err instanceof Error ? err.message : "Could not place order",
       });
 
       clearCart();
-      await Promise.all([refreshOrders(), refreshCatalog()]);
-      return createdOrders;
+      await Promise.all([refreshOrders(user), refreshCatalog()]);
+      return createdOrder;
     },
-    [cart, cartTotal, clearCart, notify, refreshCatalog, refreshOrders]
+    [cart, clearCart, notify, refreshCatalog, refreshOrders, user]
   );
 
-  const cancelOrder = useCallback(
-    async (orderId) => {
-      await notify.promise(cancelOrderRequest(orderId), {
-        loading: "Cancelling order...",
-        success: "Order cancelled and stock restored.",
+  const confirmPayment = useCallback(
+    async (orderId, payload) => {
+      const updated = await notify.promise(
+        confirmOrderPayment(orderId, payload),
+        {
+          loading: "Confirming payment...",
+          success: "Payment recorded.",
+          error: (err) =>
+            err instanceof Error ? err.message : "Payment confirmation failed",
+        }
+      );
+      await refreshOrders(user);
+      return updated;
+    },
+    [notify, refreshOrders, user]
+  );
+
+  // Dealer Order Item & Delivery Actions
+  const handleAcceptOrderItem = useCallback(
+    async (itemId, dropoffCoords = {}) => {
+      const updated = await notify.promise(
+        acceptOrderItem(itemId, dropoffCoords),
+        {
+          loading: "Accepting order item...",
+          success: "Order item accepted.",
+          error: (err) =>
+            err instanceof Error ? err.message : "Failed to accept item",
+        }
+      );
+      await refreshOrders(user);
+      return updated;
+    },
+    [notify, refreshOrders, user]
+  );
+
+  const handleRejectOrderItem = useCallback(
+    async (itemId) => {
+      const updated = await notify.promise(rejectOrderItem(itemId), {
+        loading: "Rejecting order item...",
+        success: "Item rejected and stock restored.",
         error: (err) =>
-          err instanceof Error ? err.message : "Failed to cancel order",
+          err instanceof Error ? err.message : "Failed to reject item",
       });
-      await Promise.all([refreshOrders(), refreshCatalog()]);
+      await Promise.all([refreshOrders(user), refreshCatalog()]);
+      return updated;
     },
-    [notify, refreshCatalog, refreshOrders]
+    [notify, refreshCatalog, refreshOrders, user]
   );
 
-  const getProductById = useCallback(
-    (productId) => {
-      const numericId = Number(productId);
-      return products.find((p) => p.id === numericId) || null;
+  const handleFulfillOrderItem = useCallback(
+    async (itemId) => {
+      const updated = await notify.promise(fulfillOrderItem(itemId), {
+        loading: "Completing fulfillment...",
+        success: "Order item marked as fulfilled.",
+        error: (err) =>
+          err instanceof Error ? err.message : "Failed to fulfill item",
+      });
+      await refreshOrders(user);
+      return updated;
     },
+    [notify, refreshOrders, user]
+  );
+
+  const handleUpdateDelivery = useCallback(
+    async (deliveryId, payload) => {
+      const updated = await notify.promise(
+        updateDelivery(deliveryId, payload),
+        {
+          loading: "Updating delivery tracking...",
+          success: "Delivery status updated.",
+          error: (err) =>
+            err instanceof Error ? err.message : "Failed to update delivery",
+        }
+      );
+      await refreshOrders(user);
+      return updated;
+    },
+    [notify, refreshOrders, user]
+  );
+
+  // Product Selectors (UUID strings)
+  const getProductById = useCallback(
+    (productId) => products.find((p) => p.id === String(productId)) || null,
     [products]
   );
 
-  const getListingsForProduct = useCallback(
-    (productId) => {
-      const numericId = Number(productId);
-      return listings.filter((l) => l.product?.id === numericId);
-    },
-    [listings]
-  );
-
-  const getSimilarListings = useCallback(
+  const getSimilarProducts = useCallback(
     (productId, sortBy = "price") => {
-      const numericId = Number(productId);
-      const target = products.find((p) => p.id === numericId);
+      const id = String(productId);
+      const target = products.find((p) => p.id === id);
 
-      // Compare offers for the same product + same-category alternatives
-      const pool = listings.filter(
-        (l) =>
-          l.product?.id === numericId ||
-          (target && l.product?.category === target.category)
-      );
+      const pool = target
+        ? products.filter((p) => p.category === target.category && p.id !== id)
+        : products;
 
       return [...pool].sort((a, b) => {
         if (sortBy === "price") {
           return parseFloat(a.price) - parseFloat(b.price);
         }
-        if (sortBy === "dealer") {
-          return (a.dealer?.business_name || "").localeCompare(
-            b.dealer?.business_name || ""
+        if (sortBy === "dealership") {
+          return (a.dealership_name || "").localeCompare(
+            b.dealership_name || ""
           );
         }
         if (sortBy === "location") {
-          return (a.location || a.dealer?.district || "").localeCompare(
-            b.location || b.dealer?.district || ""
+          return (a.dealership_location_label || "").localeCompare(
+            b.dealership_location_label || ""
           );
         }
         if (sortBy === "stock") {
-          return (b.stock || 0) - (a.stock || 0);
+          return (b.stock_quantity || 0) - (a.stock_quantity || 0);
         }
         return 0;
       });
     },
-    [listings, products]
+    [products]
   );
 
   const value = {
@@ -326,10 +406,10 @@ export function AppProvider({ children }) {
     init,
     login,
     logout,
+    refreshMe,
     categories,
     products,
-    listings,
-    dealers,
+    dealerships,
     refreshCatalog,
     cart,
     cartCount,
@@ -339,16 +419,20 @@ export function AppProvider({ children }) {
     removeFromCart,
     clearCart,
     orders,
+    dealerOrderItems,
     refreshOrders,
     placeOrder,
-    cancelOrder,
+    confirmPayment,
+    handleAcceptOrderItem,
+    handleRejectOrderItem,
+    handleFulfillOrderItem,
+    handleUpdateDelivery,
     modal,
     openModal,
     closeModal,
     notify,
     getProductById,
-    getListingsForProduct,
-    getSimilarListings,
+    getSimilarProducts,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

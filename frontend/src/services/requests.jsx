@@ -80,20 +80,20 @@ export async function apiRequest(endpoint, config = {}) {
     auth &&
     localStorage.getItem(STORAGE_KEYS.REFRESH)
   ) {
-    const refreshRes = await fetch(
-      `${API_BASE_URL}/api/accounts/token/refresh/`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          refresh: localStorage.getItem(STORAGE_KEYS.REFRESH),
-        }),
-      },
-    );
+    const refreshRes = await fetch(`${API_BASE_URL}/api/auth/refresh/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        refresh: localStorage.getItem(STORAGE_KEYS.REFRESH),
+      }),
+    });
 
     if (refreshRes.ok) {
-      const { access } = await refreshRes.json();
+      const { access, refresh } = await refreshRes.json();
       localStorage.setItem(STORAGE_KEYS.ACCESS, access);
+      if (refresh) {
+        localStorage.setItem(STORAGE_KEYS.REFRESH, refresh);
+      }
       res = await fetch(url, {
         ...fetchOptions,
         headers: buildHeaders(access),
@@ -111,7 +111,9 @@ export async function apiRequest(endpoint, config = {}) {
     const message = Array.isArray(errData.detail)
       ? errData.detail.join(", ")
       : errData.detail ||
-        Object.values(errData).flat().join(", ") ||
+        Object.entries(errData)
+          .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`)
+          .join(" | ") ||
         `Request failed (${res.status})`;
     throw new Error(message);
   }
@@ -124,47 +126,108 @@ export async function apiRequest(endpoint, config = {}) {
 // Endpoint Helpers built on top of `apiRequest`
 // ============================================================================
 
-// --- Auth & Accounts ---
+// --- Auth & Profiles ---
 export const loginUser = (username, password) =>
-  apiRequest("/api/accounts/login/", {
+  apiRequest("/api/auth/login/", {
     method: "POST",
     body: { username, password },
     auth: false,
   });
 
-export const registerUser = (payload) =>
-  apiRequest("/api/accounts/register/", {
+export const registerFarmer = (payload) =>
+  apiRequest("/api/auth/register/farmer/", {
     method: "POST",
     body: payload,
     auth: false,
   });
 
-export const fetchCurrentUser = () => apiRequest("/api/accounts/me/");
+export const registerDealer = (payload) =>
+  apiRequest("/api/auth/register/dealer/", {
+    method: "POST",
+    body: payload,
+    auth: false,
+  });
 
-export const fetchDealers = (params = { page_size: 50 }) =>
-  apiRequest("/api/accounts/dealers/", { params, auth: false });
+export const fetchCurrentUser = () => apiRequest("/api/auth/me/");
 
-export const fetchDealerById = (id) =>
-  apiRequest(`/api/accounts/dealers/${id}/`, { auth: false });
+export const updateCurrentUser = (payload) =>
+  apiRequest("/api/auth/me/", {
+    method: "PATCH",
+    body: payload,
+  });
 
-// --- Catalog ---
+export const updateFarmerLocation = (payload) =>
+  apiRequest("/api/auth/me/farmer-location/", {
+    method: "PATCH",
+    body: payload,
+  });
+
+// --- Dealerships & Admin Verification ---
+export const fetchDealerships = (params = {}) =>
+  apiRequest("/api/dealerships/", { params, auth: false });
+
+export const fetchDealershipById = (id) =>
+  apiRequest(`/api/dealerships/${id}/`, { auth: false });
+
+export const fetchMyDealership = () => apiRequest("/api/dealerships/mine/");
+
+export const createDealership = (payload) =>
+  apiRequest("/api/dealerships/", {
+    method: "POST",
+    body: payload, // Pass FormData when uploading registration_document / logo
+  });
+
+export const updateDealership = (id, payload) =>
+  apiRequest(`/api/dealerships/${id}/`, {
+    method: "PATCH",
+    body: payload,
+  });
+
+export const fetchVerifications = (params = {}) =>
+  apiRequest("/api/verifications/", { params });
+
+export const approveVerification = (id, admin_notes = "") =>
+  apiRequest(`/api/verifications/${id}/approve/`, {
+    method: "POST",
+    body: { admin_notes },
+  });
+
+export const rejectVerification = (id, admin_notes) =>
+  apiRequest(`/api/verifications/${id}/reject/`, {
+    method: "POST",
+    body: { admin_notes },
+  });
+
+// --- Categories & Products ---
 export const fetchCategories = () =>
-  apiRequest("/api/catalog/categories/", { auth: false });
+  apiRequest("/api/categories/", { auth: false });
 
-export const fetchProducts = (params = { page_size: 50 }) =>
-  apiRequest("/api/catalog/products/", { params, auth: false });
+export const fetchProducts = (params = {}) =>
+  apiRequest("/api/products/", { params, auth: false });
 
-export const compareProductPrices = (productId) =>
-  apiRequest(`/api/catalog/products/${productId}/compare/`, { auth: false });
+export const fetchMyProducts = (params = {}) =>
+  apiRequest("/api/products/", { params: { ...params, mine: true } });
 
-export const fetchListings = (params = { in_stock: true, page_size: 50 }) =>
-  apiRequest("/api/catalog/listings/", { params, auth: false });
+export const fetchProductById = (id) =>
+  apiRequest(`/api/products/${id}/`, { auth: false });
 
-export const fetchMyListings = (params = { page_size: 50 }) =>
-  apiRequest("/api/catalog/listings/mine/", { params });
+export const createProduct = (payload) =>
+  apiRequest("/api/products/", {
+    method: "POST",
+    body: payload, // Supports FormData for product image
+  });
 
-// --- Orders ---
-export const fetchOrders = (params = { page_size: 50 }) =>
+export const updateProduct = (id, payload) =>
+  apiRequest(`/api/products/${id}/`, {
+    method: "PATCH",
+    body: payload,
+  });
+
+export const deleteProduct = (id) =>
+  apiRequest(`/api/products/${id}/`, { method: "DELETE" });
+
+// --- Farmer Orders & Payments ---
+export const fetchOrders = (params = {}) =>
   apiRequest("/api/orders/", { params });
 
 export const fetchOrderById = (orderId) =>
@@ -176,24 +239,44 @@ export const createOrder = (orderPayload) =>
     body: orderPayload,
   });
 
+export const confirmOrderPayment = (orderId, payload) =>
+  apiRequest(`/api/orders/${orderId}/confirm-payment/`, {
+    method: "POST",
+    body: payload,
+  });
+
+// --- Dealer Incoming Order Items ---
+export const fetchDealerOrderItems = (params = {}) =>
+  apiRequest("/api/dealer/order-items/", { params });
+
+export const acceptOrderItem = (itemId, dropoffCoords = {}) =>
+  apiRequest(`/api/dealer/order-items/${itemId}/accept/`, {
+    method: "POST",
+    body: dropoffCoords,
+  });
+
+export const rejectOrderItem = (itemId) =>
+  apiRequest(`/api/dealer/order-items/${itemId}/reject/`, {
+    method: "POST",
+  });
+
+export const fulfillOrderItem = (itemId) =>
+  apiRequest(`/api/dealer/order-items/${itemId}/fulfill/`, {
+    method: "POST",
+  });
+
 export const cancelOrderRequest = (orderId) =>
   apiRequest(`/api/orders/${orderId}/cancel/`, { method: "POST" });
 
-export const acceptOrderRequest = (orderId) =>
-  apiRequest(`/api/orders/${orderId}/accept/`, { method: "POST" });
+// --- Live Leaflet Delivery Tracking ---
+export const fetchDeliveries = (params = {}) =>
+  apiRequest("/api/deliveries/", { params });
 
-export const rejectOrderRequest = (orderId) =>
-  apiRequest(`/api/orders/${orderId}/reject/`, { method: "POST" });
+export const fetchDeliveryById = (deliveryId) =>
+  apiRequest(`/api/deliveries/${deliveryId}/`);
 
-// --- Logistics ---
-export const fetchOrderDelivery = (orderId) =>
-  apiRequest(`/api/logistics/orders/${orderId}/`);
-
-export const updateDeliveryStatus = (orderId, status, note = "") =>
-  apiRequest(`/api/logistics/orders/${orderId}/status/`, {
-    method: "POST",
-    body: { status, note },
+export const updateDelivery = (deliveryId, payload) =>
+  apiRequest(`/api/deliveries/${deliveryId}/`, {
+    method: "PATCH",
+    body: payload,
   });
-
-export const confirmOrderReceipt = (orderId) =>
-  apiRequest(`/api/logistics/orders/${orderId}/confirm/`, { method: "POST" });

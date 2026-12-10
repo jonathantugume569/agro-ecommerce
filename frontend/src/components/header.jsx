@@ -243,18 +243,6 @@ function Header() {
             </div>
 
             <div className="flex flex-1 flex-col justify-start space-y-4 overflow-y-auto p-4">
-              <button
-                type="button"
-                className="btn-text justify-start!"
-                onClick={() => {
-                  closeMenu();
-                  openModal({ type: "search" });
-                }}
-              >
-                <MagnifyingGlassIcon />
-                <span>Search</span>
-              </button>
-
               {navItems.map(({ label, children }) => (
                 <div key={label} className="flex flex-col space-y-1">
                   <h6 className="px-3 py-2 border-b border-gray-200">

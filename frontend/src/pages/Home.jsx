@@ -13,6 +13,7 @@ import {
   WrenchIcon,
   ArrowRightIcon,
   XIcon,
+  SlidersHorizontalIcon,
 } from "@phosphor-icons/react";
 import { useState, useRef } from "react";
 import Lister from "../components/lister";
@@ -149,9 +150,9 @@ function HomePage() {
   };
 
   return (
-    <section class="flex flex-col gap-8">
+    <section class="flex flex-col gap-8 mt-4">
       {/* Banner */}
-      <div className="relative w-full h-98">
+      <div className="relative w-full h-98 rounded-2xl overflow-hidden">
         <img
           src="/img/banner.jpeg"
           alt="Banner"
@@ -198,7 +199,7 @@ function HomePage() {
       </div>
       {/* Categories */}
 
-      <div className="surface-container mx-4 flex flex-col gap-4">
+      <div className="surface-container mx-4 md:mx-0 flex flex-col gap-4">
         <div class="flex items-center justify-between border-b border-gray-300 pb-4">
           <h3 class="">Categories</h3>
           <div class="max-w-xl">
@@ -296,12 +297,13 @@ function HomePage() {
         )}
       </div>
       {/* Featured Products */}
-      <div class="surface-container mx-4 flex flex-col gap-4">
+      <div class="surface-container mx-4 md:mx-0 flex flex-col gap-4">
         <div class="flex items-center justify-between border-b border-gray-300 pb-4">
           <h3 class="">All Products</h3>
-          <div class="max-w-xl">
-            <DropDown placeholder="Sort products .." options={sortOptions} />
-          </div>
+          <button type="button" class="btn-text">
+            <SlidersHorizontalIcon size={20} weight="bold" />
+            <span>Filter</span>
+          </button>
         </div>
         <Lister type="products" items={products} />
       </div>
