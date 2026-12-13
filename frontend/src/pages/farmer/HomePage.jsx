@@ -26,7 +26,7 @@ const CATEGORY_IMAGES = {
 
 const getCategoryImage = (name) => {
   const key = (name || "").toLowerCase();
-  return CATEGORY_IMAGES[key] || "/ico/cereal.png";
+  return CATEGORY_IMAGES[key] || "/ico/category.png";
 };
 
 function HomePage() {
