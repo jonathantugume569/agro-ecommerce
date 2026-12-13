@@ -51,7 +51,8 @@ function DealersPage() {
     const q = searchQuery.trim().toLowerCase();
 
     const list = (dealerships || []).filter((d) => {
-      if (selectedHub !== "ALL" && d.location_label !== selectedHub) return false;
+      if (selectedHub !== "ALL" && d.location_label !== selectedHub)
+        return false;
       if (!q) return true;
       return (
         d.name?.toLowerCase().includes(q) ||
@@ -61,10 +62,14 @@ function DealersPage() {
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === "name_asc") return (a.name || "").localeCompare(b.name || "");
-      if (sortBy === "name_desc") return (b.name || "").localeCompare(a.name || "");
+      if (sortBy === "name_asc")
+        return (a.name || "").localeCompare(b.name || "");
+      if (sortBy === "name_desc")
+        return (b.name || "").localeCompare(a.name || "");
       if (sortBy === "products_desc") {
-        return (productCountByDealer[b.id] || 0) - (productCountByDealer[a.id] || 0);
+        return (
+          (productCountByDealer[b.id] || 0) - (productCountByDealer[a.id] || 0)
+        );
       }
       return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
@@ -162,7 +167,9 @@ function DealersPage() {
             />
           </div>
         </div>
+      </div>
 
+      <div className="surface-container">
         {isInitializing && dealerships.length === 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 8 }).map((_, idx) => (
@@ -197,68 +204,84 @@ function DealersPage() {
         ) : viewMode === "map" ? (
           <AgroMap mode="view" markers={dealershipMarkers} />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {filteredDealerships.map((dealer) => {
-              const isVerified =
-                dealer.is_active || dealer.verification_status === "APPROVED";
-              const count = productCountByDealer[dealer.id] || 0;
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h5>Results</h5>
+              <button
+                type="button"
+                onClick={() => navigate("/dealers/map")}
+                className="btn-text text-xs text-green-700 hover:bg-transparent"
+              >
+                View on map
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {filteredDealerships.map((dealer) => {
+                const isVerified =
+                  dealer.is_active || dealer.verification_status === "APPROVED";
+                const count = productCountByDealer[dealer.id] || 0;
 
-              return (
-                <article
-                  key={dealer.id}
-                  onClick={() => navigate(`/dealers/${dealer.id}`)}
-                  className="surface-card flex cursor-pointer flex-col justify-between p-4 transition-transform duration-200 hover:scale-102"
-                >
-                  <div>
-                    <div className="flex items-center gap-3">
-                      {dealer.logo ? (
-                        <img
-                          src={dealer.logo}
-                          alt={dealer.name}
-                          className="h-12 w-12 shrink-0 rounded-xl object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700">
-                          <StorefrontIcon size={22} />
-                        </div>
-                      )}
+                return (
+                  <article
+                    key={dealer.id}
+                    onClick={() => navigate(`/dealers/${dealer.id}`)}
+                    className="surface-card flex cursor-pointer flex-col justify-between p-4 transition-transform duration-200 hover:scale-102"
+                  >
+                    <div>
+                      <div className="flex items-center gap-3">
+                        {dealer.logo ? (
+                          <img
+                            src={dealer.logo}
+                            alt={dealer.name}
+                            className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700">
+                            <StorefrontIcon size={22} />
+                          </div>
+                        )}
 
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1">
-                          <p className="truncate font-semibold text-gray-900">
-                            {dealer.name}
-                          </p>
-                          {isVerified && (
-                            <SealCheckIcon
-                              size={15}
-                              weight="fill"
-                              className="shrink-0 text-green-600"
-                            />
-                          )}
-                        </div>
-                        <div className="mt-0.5 flex items-center gap-1 text-xs text-gray-500">
-                          <MapPinIcon size={13} className="shrink-0" />
-                          <span className="truncate">
-                            {dealer.location_label || "Uganda"}
-                          </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1">
+                            <p className="truncate font-semibold text-gray-900">
+                              {dealer.name}
+                            </p>
+                            {isVerified && (
+                              <SealCheckIcon
+                                size={15}
+                                weight="fill"
+                                className="shrink-0 text-green-600"
+                              />
+                            )}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-1 text-xs text-gray-500">
+                            <MapPinIcon size={13} className="shrink-0" />
+                            <span className="truncate">
+                              {dealer.location_label || "Uganda"}
+                            </span>
+                          </div>
                         </div>
                       </div>
+
+                      {dealer.description && (
+                        <p className="mt-3 line-clamp-2 text-xs text-gray-500">
+                          {dealer.description}
+                        </p>
+                      )}
                     </div>
 
-                    {dealer.description && (
-                      <p className="mt-3 line-clamp-2 text-xs text-gray-500">
-                        {dealer.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500">
-                    <span>{count} {count === 1 ? "item" : "items"}</span>
-                    <span className="font-medium text-green-700">View shop</span>
-                  </div>
-                </article>
-              );
-            })}
+                    <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500">
+                      <span>
+                        {count} {count === 1 ? "item" : "items"}
+                      </span>
+                      <span className="font-medium text-green-700">
+                        View shop
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

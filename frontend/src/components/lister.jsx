@@ -17,7 +17,7 @@ function Lister({ type, items, isLoading = false, skeletonCount = 8 }) {
           type === "dealers" ? (
             <div
               key={idx}
-              className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-4"
+              className="flex flex-col justify-between surface-card p-4"
             >
               <div className="flex items-center gap-3">
                 <Skeleton width={48} height={48} borderRadius={12} />
@@ -37,7 +37,7 @@ function Lister({ type, items, isLoading = false, skeletonCount = 8 }) {
           ) : (
             <div
               key={idx}
-              className="flex flex-col justify-between rounded-3xl border border-gray-200 bg-white p-4"
+              className="flex flex-col justify-between surface-card p-4"
             >
               <div>
                 <div className="mb-3 aspect-16/10 w-full overflow-hidden rounded-xl">
@@ -61,7 +61,7 @@ function Lister({ type, items, isLoading = false, skeletonCount = 8 }) {
 
   if (!items || items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-gray-200 bg-gray-100/80 p-6 text-gray-500">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-gray-100/80 p-6 text-gray-500">
         <span className="text-lg font-medium">No {type} found.</span>
         <span className="text-sm">
           Try adjusting your search or filter options.
@@ -83,7 +83,7 @@ function Lister({ type, items, isLoading = false, skeletonCount = 8 }) {
             <article
               key={item.id}
               onClick={() => navigate(`/products/${item.id}`)}
-              className="flex cursor-pointer flex-col justify-between rounded-3xl border border-gray-200 bg-white p-4 transition-transform duration-200 hover:scale-102"
+              className="flex cursor-pointer flex-col justify-between surface-card p-4 transition-transform duration-200 hover:scale-102"
             >
               <div>
                 <div className="relative mb-3 aspect-16/10 w-full overflow-hidden rounded-xl bg-gray-100">
@@ -165,7 +165,7 @@ function Lister({ type, items, isLoading = false, skeletonCount = 8 }) {
           return (
             <article
               key={item.id}
-              className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md"
+              className="flex flex-col justify-between surface-card p-4 transition-shadow hover:shadow-md"
             >
               <div>
                 <div className="flex items-center gap-3">

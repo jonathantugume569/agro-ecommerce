@@ -145,7 +145,7 @@ function AgroMap({
                     <button
                       type="button"
                       onClick={() => navigate(m.to)}
-                      className="p-0! text-left text-xs font-semibold text-slate-900 underline hover:bg-transparent!"
+                      className="p-0! text-left text-xs font-semibold text-gray-900 underline hover:bg-transparent!"
                     >
                       {m.label}
                     </button>

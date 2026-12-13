@@ -206,6 +206,32 @@
  * @property {T[]} results
  */
 
+/**
+ * @typedef {Object} AuthResponse
+ * @property {string} access
+ * @property {string} refresh
+ * @property {User} user
+ */
+
+/**
+ * @typedef {Object} PaymentUpdatePayload
+ * @property {PaymentStatus} status
+ * @property {string} transaction_reference
+ */
+
+/**
+ * @typedef {Object} DeliveryUpdatePayload
+ * @property {DeliveryStatus} status
+ * @property {number | string | null} current_latitude
+ * @property {number | string | null} current_longitude
+ */
+
+/**
+ * A DRF list endpoint returns either a plain array or a paginated envelope.
+ * @template T
+ * @typedef {T[] | PaginatedResponse<T>} ApiList
+ */
+
 export const STORAGE_KEYS = {
   ACCESS: "agro_access_token",
   REFRESH: "agro_refresh_token",
@@ -224,4 +250,11 @@ export const DELIVERY_STATUSES = /** @type {const} */ ([
   "IN_TRANSIT",
   "DELIVERED",
   "CANCELLED",
+]);
+
+export const PAYMENT_STATUSES = /** @type {const} */ ([
+  "PENDING",
+  "COMPLETED",
+  "FAILED",
+  "REFUNDED",
 ]);

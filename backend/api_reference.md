@@ -494,3 +494,20 @@
 ```
 * **Allowed `status` values:** `PREPARING`, `IN_TRANSIT`, `DELIVERED`, `CANCELLED`
 * **Behavior:** Setting `status` to `"DELIVERED"` automatically marks the parent `OrderItem.status` as `"FULFILLED"`.
+
+---
+
+## 8. Product Reviews
+
+* `GET /reviews/?product=<product-uuid>` — Public list of reviews for a product.
+* `GET /reviews/{review-uuid}/` — Retrieve a review.
+* `POST /reviews/` — Create a product review as an authenticated farmer.
+* **Request Body:**
+```json
+{
+  "order_item": "i1111111-...",
+  "rating": 5,
+  "comment": "Arrived safely and matched the description."
+}
+```
+* A farmer may review a product only after their own order item has been fulfilled and its delivery status is `DELIVERED`. Each farmer can review a product once.

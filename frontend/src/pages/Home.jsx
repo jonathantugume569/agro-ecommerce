@@ -19,9 +19,9 @@ import {
   WrenchIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Skeleton from "react-loading-skeleton";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import DropDown from "../components/dropdown";
 import Lister from "../components/lister";
 import AgroMap from "../components/map";
@@ -49,6 +49,8 @@ function HomePage() {
   const { categories, products, dealerships, isInitializing, refreshCatalog } =
     useApp();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const routedCategory = searchParams.get("category");
 
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [selectedSubcategory, setSelectedSubcategory] = useState(null);
@@ -56,6 +58,28 @@ function HomePage() {
   const [ordering, setOrdering] = useState("-created_at");
   const [viewMode, setViewMode] = useState("grid");
   const [isFiltering, setIsFiltering] = useState(false);
+
+  useEffect(() => {
+    if (!routedCategory || categories.length === 0) return;
+
+    const category = categories.find((item) => item.slug === routedCategory);
+    const parent = category
+      ? category
+      : categories.find((item) =>
+          (item.subcategories || []).some(
+            (subcategory) => subcategory.slug === routedCategory,
+          ),
+        );
+    if (!parent) return;
+
+    const subcategory =
+      parent === category
+        ? null
+        : parent.subcategories.find((item) => item.slug === routedCategory);
+    setSelectedCategory(parent);
+    setSelectedSubcategory(subcategory || null);
+    refreshCatalog({ category: routedCategory, ordering });
+  }, [categories.length, ordering, refreshCatalog, routedCategory]);
 
   const categoryScrollRef = useRef(null);
   const dealerScrollRef = useRef(null);
@@ -92,6 +116,7 @@ function HomePage() {
     const nextCat = isSame ? null : category;
     setSelectedCategory(nextCat);
     setSelectedSubcategory(null);
+    setSearchParams(nextCat ? { category: nextCat.slug } : {});
     applyFilters({ categoryObj: nextCat, subObj: null });
   };
 
@@ -99,6 +124,9 @@ function HomePage() {
     const isSame = selectedSubcategory?.id === subcategory.id;
     const nextSub = isSame ? null : subcategory;
     setSelectedSubcategory(nextSub);
+    setSearchParams({
+      category: (nextSub || selectedCategory)?.slug || "",
+    });
     applyFilters({ categoryObj: selectedCategory, subObj: nextSub });
   };
 
@@ -137,7 +165,7 @@ function HomePage() {
           className="h-full w-full object-cover"
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center space-y-6 bg-linear-to-t from-black to-black/15 p-6 text-center sm:space-y-8 sm:p-8">
-          <h1 className="max-w-4xl text-3xl font-bold font-serif! text-white sm:text-4xl md:text-5xl">
+          <h1 className="max-w-4xl text-3xl font-bold text-white sm:text-4xl md:text-5xl">
             Find the best products for your farm
           </h1>
           <div className="flex items-center tracking-tighter! text-white/80">
@@ -185,13 +213,10 @@ function HomePage() {
       <div className="surface-container flex flex-col gap-4">
         <div className="flex items-center justify-between border-b border-gray-300 pb-4">
           <h3>Categories</h3>
-          {isInitializing && categories.length === 0 ? (
-            <Skeleton width={44} height={24} borderRadius={999} />
-          ) : (
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-              {categories.length}
-            </span>
-          )}
+          <Link to="/categories" className="btn-text">
+            View all
+            <ArrowRightIcon size={16} />
+          </Link>
         </div>
 
         <div className="relative flex items-center">
@@ -274,6 +299,7 @@ function HomePage() {
               onClick={() => {
                 setSelectedCategory(null);
                 setSelectedSubcategory(null);
+                setSearchParams({});
                 applyFilters({ categoryObj: null, subObj: null });
               }}
               className="rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-300"

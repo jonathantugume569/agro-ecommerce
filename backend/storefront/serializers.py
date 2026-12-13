@@ -504,4 +504,54 @@ class OrderReadSerializer(serializers.ModelSerializer):
 
     def get_has_tracking(self, obj):
         return obj.fulfillment_type == Order.FulfillmentType.DELIVERY
+
+
+class ProductReviewSerializer(serializers.ModelSerializer):
+    product = serializers.UUIDField(source="order_item.product_id", read_only=True)
+    product_name = serializers.CharField(
+        source="order_item.product.name", read_only=True
+    )
+    reviewer = serializers.UUIDField(source="reviewer_id", read_only=True)
+    reviewer_username = serializers.CharField(
+        source="reviewer.username", read_only=True
+    )
+
+    class Meta:
+        model = ProductReview
+        fields = [
+            "id",
+            "order_item",
+            "product",
+            "product_name",
+            "reviewer",
+            "reviewer_username",
+            "rating",
+            "comment",
+            "created_at",
+        ]
+        read_only_fields = ["reviewer", "created_at"]
+
+    def validate_order_item(self, order_item):
+        request = self.context["request"]
+        if order_item.order.farmer.user_id != request.user.id:
+            raise serializers.ValidationError(
+                "You can only review products from your own orders."
+            )
+        if order_item.status != OrderItem.Status.FULFILLED:
+            raise serializers.ValidationError(
+                "You can review this product after its order is fulfilled."
+            )
+        delivery = getattr(order_item, "delivery", None)
+        if not delivery or delivery.status != Delivery.TrackingStatus.DELIVERED:
+            raise serializers.ValidationError(
+                "You can review this product after delivery is complete."
+            )
+        if ProductReview.objects.filter(
+            reviewer=request.user,
+            order_item__product_id=order_item.product_id,
+        ).exists():
+            raise serializers.ValidationError(
+                "You have already reviewed this product."
+            )
+        return order_item
 OrderItem

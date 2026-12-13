@@ -496,3 +496,30 @@ class DeliveryViewSet(
         if updated_delivery.status == Delivery.TrackingStatus.DELIVERED:
             updated_delivery.order_item.status = OrderItem.Status.FULFILLED
             updated_delivery.order_item.save(update_fields=["status"])
+
+
+class ProductReviewViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    serializer_class = ProductReviewSerializer
+    queryset = ProductReview.objects.select_related(
+        "reviewer", "order_item__product", "order_item__order__farmer__user"
+    )
+
+    def get_permissions(self):
+        if self.action in ["list", "retrieve"]:
+            return [permissions.AllowAny()]
+        return [IsFarmer()]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        product_id = self.request.query_params.get("product")
+        if product_id:
+            queryset = queryset.filter(order_item__product_id=product_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(reviewer=self.request.user)

@@ -170,7 +170,7 @@ export default function DropDown({
       {label && (
         <label
           htmlFor={buttonId}
-          className="mb-1.5 block text-sm font-medium text-gray-800"
+          className="mb-1 block text-sm font-medium text-gray-700"
         >
           {label}
         </label>

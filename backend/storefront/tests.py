@@ -132,6 +132,52 @@ class MarketplaceFlowIntegrationTests(TestCase):
             farmer_orders.data[0]["items"][0]["delivery"]["status"],
             "IN_TRANSIT",
         )
+        unavailable_review = self.client.post(
+            "/api/reviews/",
+            {
+                "order_item": item_id,
+                "rating": 5,
+                "comment": "Arrived safely.",
+            },
+            format="json",
+        )
+        self.assertEqual(unavailable_review.status_code, 400)
+
+        self.authenticate("flow_dealer")
+        delivery_response = self.client.patch(
+            f"/api/deliveries/{delivery_id}/",
+            {"status": "DELIVERED"},
+            format="json",
+        )
+        self.assertEqual(delivery_response.status_code, 200, delivery_response.data)
+
+        self.authenticate("flow_farmer")
+        review_response = self.client.post(
+            "/api/reviews/",
+            {
+                "order_item": item_id,
+                "rating": 5,
+                "comment": "Arrived safely.",
+            },
+            format="json",
+        )
+        self.assertEqual(review_response.status_code, 201, review_response.data)
+        product_reviews = self.client.get(
+            "/api/reviews/",
+            {"product": str(self.product.id)},
+        )
+        self.assertEqual(product_reviews.status_code, 200)
+        self.assertEqual(product_reviews.data[0]["id"], review_response.data["id"])
+        duplicate_review = self.client.post(
+            "/api/reviews/",
+            {
+                "order_item": item_id,
+                "rating": 4,
+                "comment": "Duplicate review.",
+            },
+            format="json",
+        )
+        self.assertEqual(duplicate_review.status_code, 400)
 
         admin = User.objects.create_user(
             username="flow_admin",

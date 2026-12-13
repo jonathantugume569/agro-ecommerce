@@ -9,13 +9,14 @@ import { AppProvider } from "./contexts/appContext";
 import ModalCard from "./components/modal";
 import Header from "./components/header";
 import Footer from "./components/footer";
-import HomePage from "./pages/home";
+import HomePage from "./pages/Home";
 import ProductDetails from "./pages/productDetails";
 import { useEffect } from "react";
 import CartPage from "./pages/cart";
 import DealersPage from "./pages/dealers";
 import DealerDetails from "./pages/dealerDetails";
 import DashboardPage from "./pages/dashboard";
+import CategoriesPage from "./pages/categories";
 import { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
@@ -29,35 +30,52 @@ function ScrollToTop() {
   return null;
 }
 
+function AppLayout() {
+  const { pathname } = useLocation();
+  const isDashboard = pathname.startsWith("/dashboard");
+
+  return (
+    <>
+      <ScrollToTop />
+      <Header />
+      <main
+        className={
+          isDashboard
+            ? "h-[calc(100dvh-4rem)] w-full max-w-none overflow-hidden"
+            : "mx-auto flex min-h-screen w-full max-w-7xl flex-col"
+        }
+      >
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/products/:id" element={<ProductDetails />} />
+          <Route path="/dealers" element={<DealersPage />} />
+          <Route path="/dealers/:id" element={<DealerDetails />} />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/dashboard/*" element={<DashboardPage />} />
+          <Route path="*" element={<div>404 Not Found</div>} />
+        </Routes>
+      </main>
+      {!isDashboard && <Footer />}
+    </>
+  );
+}
+
 export default function App() {
   return (
-    <SkeletonTheme baseColor="#e2e8f0" highlightColor="#f8fafc">
+    <SkeletonTheme baseColor="#e5e7eb" highlightColor="#f9fafb">
       <AppProvider>
         <Router>
-          <ScrollToTop />
-          <Header />
-          <main className="flex flex-col min-h-screen mx-auto max-w-7xl">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/products/:id" element={<ProductDetails />} />
-              <Route path="/dealers" element={<DealersPage />} />
-              <Route path="/dealers/:id" element={<DealerDetails />} />
-              <Route path="/cart" element={<CartPage />} />
-              <Route path="/dashboard/*" element={<DashboardPage />} />
-              <Route path="*" element={<div>404 Not Found</div>} />
-            </Routes>
-          </main>
-
-          <Footer />
+          <AppLayout />
+          {/* Inside the Router: modal content (e.g. AgroMap) uses router hooks */}
+          <ModalCard />
         </Router>
-
         <Toaster
           position="top-right"
           closeButton
           duration={4000}
           visibleToasts={4}
         />
-        <ModalCard />
       </AppProvider>
     </SkeletonTheme>
   );

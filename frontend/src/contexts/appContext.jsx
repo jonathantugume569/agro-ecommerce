@@ -18,6 +18,7 @@ import {
   fetchOrders,
   fetchProducts,
   fulfillOrderItem,
+  asList,
   loginUser,
   rejectOrderItem,
   registerDealer,
@@ -29,31 +30,42 @@ import { STORAGE_KEYS } from "../common/types";
 
 const AppContext = createContext(undefined);
 
-const extractList = (res) => (Array.isArray(res) ? res : res?.results || []);
+/**
+ * @typedef {import("../common/types").User} User
+ * @typedef {import("../common/types").Category} Category
+ * @typedef {import("../common/types").Product} Product
+ * @typedef {import("../common/types").Dealership} Dealership
+ * @typedef {import("../common/types").Order} Order
+ * @typedef {import("../common/types").OrderItem} OrderItem
+ * @typedef {import("../common/types").CartItem} CartItem
+ * @typedef {import("../common/types").ModalConfig} ModalConfig
+ */
 
 export function AppProvider({ children }) {
   const [isInitializing, setIsInitializing] = useState(true);
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(/** @type {User | null} */ (null));
 
   // Domain Data
-  const [categories, setCategories] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [dealerships, setDealerships] = useState([]);
-  const [orders, setOrders] = useState([]);
-  const [dealerOrderItems, setDealerOrderItems] = useState([]);
+  const [categories, setCategories] = useState(/** @type {Category[]} */ ([]));
+  const [products, setProducts] = useState(/** @type {Product[]} */ ([]));
+  const [dealerships, setDealerships] = useState(/** @type {Dealership[]} */ ([]));
+  const [orders, setOrders] = useState(/** @type {Order[]} */ ([]));
+  const [dealerOrderItems, setDealerOrderItems] = useState(
+    /** @type {OrderItem[]} */ ([]),
+  );
 
   // Cart State (stores { product, quantity })
-  const [cart, setCart] = useState(() => {
+  const [cart, setCart] = useState(/** @returns {CartItem[]} */ () => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.CART);
-      return saved ? JSON.parse(saved) : [];
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.CART));
+      return Array.isArray(saved) ? saved : [];
     } catch {
       return [];
     }
   });
 
   // Modal State
-  const [modal, setModal] = useState({ isOpen: false });
+  const [modal, setModal] = useState(/** @type {ModalConfig} */ ({ isOpen: false }));
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
@@ -104,9 +116,18 @@ export function AppProvider({ children }) {
       fetchDealerships(),
     ]);
 
-    setCategories(extractList(catData));
-    setProducts(extractList(prodData));
-    setDealerships(extractList(dealerData));
+    const productList = asList(prodData);
+    setCategories(asList(catData));
+    setProducts(productList);
+    setDealerships(asList(dealerData));
+    // Keep cart snapshots (price, stock) in step with the latest catalogue
+    setCart((prev) =>
+      prev.map((item) => ({
+        ...item,
+        product:
+          productList.find((p) => p.id === item.product.id) || item.product,
+      })),
+    );
   }, []);
 
   // Role-Aware Order Loaders
@@ -116,10 +137,10 @@ export function AppProvider({ children }) {
 
       if (activeUser.role === "FARMER") {
         const data = await fetchOrders(params);
-        setOrders(extractList(data));
+        setOrders(asList(data));
       } else if (activeUser.role === "DEALER" && activeUser.is_verified) {
         const data = await fetchDealerOrderItems(params);
-        setDealerOrderItems(extractList(data));
+        setDealerOrderItems(asList(data));
       }
     },
     []
@@ -173,7 +194,7 @@ export function AppProvider({ children }) {
       localStorage.setItem(STORAGE_KEYS.ACCESS, data.access);
       localStorage.setItem(STORAGE_KEYS.REFRESH, data.refresh);
       setUser(data.user);
-      await refreshOrders(data.user);
+      await refreshOrders(data.user).catch(() => {}); // the dashboard reloads and reports it
       return data.user;
     },
     [notify, refreshOrders]
@@ -201,33 +222,35 @@ export function AppProvider({ children }) {
         return;
       }
 
-      setCart((prev) => {
-        const existing = prev.find((item) => item.product.id === product.id);
-        if (existing) {
-          const nextQty = Math.min(
-            existing.quantity + quantity,
-            product.stock_quantity
-          );
-          if (nextQty === existing.quantity) {
-            notify.info(
-              `Maximum available stock (${product.stock_quantity}) reached.`
-            );
-            return prev;
-          }
-          notify.success(`Updated ${product.name} quantity (${nextQty})`);
-          return prev.map((item) =>
-            item.product.id === product.id
-              ? { ...item, quantity: nextQty }
-              : item
-          );
-        }
+      const existing = cart.find((item) => item.product.id === product.id);
+      const nextQty = Math.min(
+        (existing?.quantity || 0) + quantity,
+        product.stock_quantity
+      );
+      if (existing && nextQty === existing.quantity) {
+        notify.info(
+          `Maximum available stock (${product.stock_quantity}) reached.`
+        );
+        return;
+      }
 
-        const safeQty = Math.min(quantity, product.stock_quantity);
-        notify.success(`Added ${product.name} to cart`);
-        return [...prev, { product, quantity: safeQty }];
-      });
+      // Toasts stay out of the state updater: React may run updaters twice.
+      setCart((prev) =>
+        existing
+          ? prev.map((item) =>
+              item.product.id === product.id
+                ? { ...item, quantity: nextQty }
+                : item
+            )
+          : [...prev, { product, quantity: nextQty }]
+      );
+      notify.success(
+        existing
+          ? `Updated ${product.name} quantity (${nextQty})`
+          : `Added ${product.name} to cart`
+      );
     },
-    [notify]
+    [cart, notify]
   );
 
   const updateCartQuantity = useCallback((productId, quantity) => {
@@ -292,7 +315,8 @@ export function AppProvider({ children }) {
       });
 
       clearCart();
-      await Promise.all([refreshOrders(user), refreshCatalog()]);
+      // The order exists now, so a failed refresh must not look like a failed order.
+      await Promise.allSettled([refreshOrders(user), refreshCatalog()]);
       return createdOrder;
     },
     [cart, clearCart, notify, refreshCatalog, refreshOrders, user]
@@ -341,7 +365,7 @@ export function AppProvider({ children }) {
         error: (err) =>
           err instanceof Error ? err.message : "Failed to reject item",
       });
-      await Promise.all([refreshOrders(user), refreshCatalog()]);
+      await Promise.allSettled([refreshOrders(user), refreshCatalog()]);
       return updated;
     },
     [notify, refreshCatalog, refreshOrders, user]

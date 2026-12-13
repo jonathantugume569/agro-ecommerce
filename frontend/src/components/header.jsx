@@ -1,7 +1,6 @@
 import {
   CaretDownIcon,
   ListIcon,
-  MagnifyingGlassIcon,
   ShoppingCartIcon,
   UserCircleDashedIcon,
   XIcon,
@@ -19,7 +18,6 @@ const navItems = [
       { to: "/dealers", label: "Dealers", end: true },
       { to: "/categories", label: "Categories", end: true },
       { to: "/dashboard", label: "Dashboard", end: true },
-      { to: "/testimonials", label: "Testimonials", end: true },
     ],
   },
   {
@@ -28,54 +26,43 @@ const navItems = [
       { to: "/dashboard", label: "Overview", end: true },
       { to: "/dashboard/orders", label: "Orders", end: true },
       { to: "/dashboard/deliveries", label: "Deliveries", end: true },
-      { to: "/dashboard/verification", label: "Verifications", end: true },
     ],
   },
   {
     label: "Contact Us",
     children: [
-      { to: "mailto:info@agroecom.com", label: "Email", end: true, external: true },
+      {
+        to: "mailto:info@agroecom.com",
+        label: "Email",
+        end: true,
+        external: true,
+      },
       { to: "tel:+1234567890", label: "Phone", end: true, external: true },
     ],
   },
 ];
 
-function SearchModalForm({ onDone }) {
-  const { refreshCatalog } = useApp();
-  const [term, setTerm] = useState("");
-
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    await refreshCatalog({ search: term.trim() || undefined });
-    onDone();
-  };
-
-  return (
-    <form onSubmit={handleSearch} className="flex gap-2">
-      <input
-        type="text"
-        autoFocus
-        value={term}
-        onChange={(e) => setTerm(e.target.value)}
-        placeholder="Search seeds, tools, fertilizers, dealers..."
-        className="flex-1"
-      />
-      <button type="submit" className="btn-primary">
-        <span>Search</span>
-      </button>
-    </form>
-  );
-}
-
 function Header() {
   const { user, logout, cartCount, openModal, closeModal } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const closeMenu = () => setMenuOpen(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const { pathname } = useLocation();
   const navRef = useRef(null);
+  const profileRef = useRef(null);
   const navigate = useNavigate();
+  const profileName =
+    [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
+    user?.username ||
+    "";
+  const initials = profileName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   const handleOpenLogin = () => {
     openModal({
@@ -86,30 +73,20 @@ function Header() {
     });
   };
 
-  const handleOpenSearch = () => {
-    openModal({
-      title: "Search Marketplace",
-      size: "md",
-      content: (
-        <SearchModalForm
-          onDone={() => {
-            closeModal();
-            if (pathname !== "/") navigate("/");
-          }}
-        />
-      ),
-    });
-  };
-
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (navRef.current && !navRef.current.contains(e.target)) {
         setOpenDropdown(null);
       }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const isDashboard = pathname?.includes("/dashboard");
 
   useEffect(() => {
     setOpenDropdown(null);
@@ -117,7 +94,11 @@ function Header() {
 
   return (
     <header className="h-16 border-b border-gray-300 bg-white">
-      <section className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 xl:px-0">
+      <section
+        className={`mx-auto flex h-full items-center justify-between px-4 xl:px-0 ${
+          isDashboard ? "" : "max-w-7xl"
+        }`}
+      >
         {/* Left Side */}
         <div className="flex items-center">
           <NavLink to="/" className="flex items-center space-x-2">
@@ -126,7 +107,7 @@ function Header() {
               alt="AgroEcom Logo"
               className="h-12 w-auto"
             />
-            <div className="flex items-center space-x-1 font-serif! text-2xl leading-none font-bold tracking-tight">
+            <div className="flex items-center space-x-1 text-2xl leading-none font-bold tracking-tight">
               <span className="text-gray-900">Agro</span>
               <span className="text-green-600">Ecom</span>
             </div>
@@ -180,7 +161,7 @@ function Header() {
                   </div>
 
                   {isOpen && (
-                    <div className="rounded-lg surface-card absolute left-0 top-full z-50 mt-3 min-w-44 p-1.5 shadow-lg">
+                    <div className="surface-card absolute left-0 top-full z-50 mt-2 min-w-44 p-1.5 shadow-lg">
                       {children.map((child) =>
                         child.external ? (
                           <a
@@ -218,7 +199,9 @@ function Header() {
               to="/dashboard/orders"
               className={({ isActive }) =>
                 `text-sm font-medium transition-colors ${
-                  isActive ? "text-green-700" : "text-gray-800 hover:text-green-700"
+                  isActive
+                    ? "text-green-700"
+                    : "text-gray-800 hover:text-green-700"
                 }`
               }
             >
@@ -247,7 +230,6 @@ function Header() {
           </button>
 
           <div className="hidden items-center md:flex">
-
             <button
               type="button"
               className="btn-text"
@@ -258,9 +240,79 @@ function Header() {
             </button>
 
             {user ? (
-              <button type="button" className="btn-secondary" onClick={logout}>
-                <span>Logout</span>
-              </button>
+              <div ref={profileRef} className="relative">
+                <button
+                  type="button"
+                  className="btn-text"
+                  aria-expanded={profileOpen}
+                  aria-label={`Account menu for ${profileName}`}
+                  onClick={() => setProfileOpen((current) => !current)}
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-800 text-xs font-bold text-white">
+                    {initials}
+                  </span>
+                  <span className="hidden max-w-36 flex-col items-start leading-tight lg:flex">
+                    <span className="truncate text-sm text-gray-900">
+                      {profileName}
+                    </span>
+                    <span className="text-xs font-medium text-gray-500">
+                      {user.role}
+                    </span>
+                  </span>
+                  <CaretDownIcon size={14} />
+                </button>
+                {profileOpen && (
+                  <div className="surface-card absolute right-0 top-full z-50 mt-2 flex w-60 flex-col p-1.5 shadow-lg">
+                    <div className="border-b border-gray-200 px-3 py-2">
+                      <p className="truncate text-sm font-semibold text-gray-900">
+                        {profileName}
+                      </p>
+                      <p className="truncate text-xs text-gray-500">
+                        {user.email || user.username}
+                      </p>
+                      <span className="mt-2 inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                        {user.role}
+                      </span>
+                    </div>
+                    <div className="flex flex-col pt-4">
+                      <NavLink
+                        to="/dashboard"
+                        onClick={() => setProfileOpen(false)}
+                      >
+                        <button
+                          type="button"
+                          className="btn-text w-full justify-start!"
+                        >
+                          My dashboard
+                        </button>
+                      </NavLink>
+                      {user.role !== "ADMIN" && (
+                        <NavLink
+                          to="/dashboard/orders"
+                          onClick={() => setProfileOpen(false)}
+                        >
+                          <button
+                            type="button"
+                            className="btn-text w-full justify-start!"
+                          >
+                            My orders
+                          </button>
+                        </NavLink>
+                      )}
+                      <button
+                        type="button"
+                        className="btn-text w-full justify-start text-rose-700"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          logout();
+                        }}
+                      >
+                        Sign out
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : (
               <button
                 type="button"
@@ -286,7 +338,7 @@ function Header() {
         >
           <section
             className={`flex h-full w-2/3 flex-col self-end bg-white shadow-lg transition-all duration-300 ease-out ${
-              menuOpen ? "translate-x-0" : "translate-x-full"
+              menuOpen ? "trangray-x-0" : "trangray-x-full"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -302,6 +354,21 @@ function Header() {
             </div>
 
             <div className="flex flex-1 flex-col justify-start space-y-4 overflow-y-auto p-4">
+              {user && (
+                <div className="flex items-center gap-3 border-b border-gray-200 pb-4">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-800 text-xs font-bold text-white">
+                    {initials}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-gray-900">
+                      {profileName}
+                    </span>
+                    <span className="block text-xs text-gray-500">
+                      {user.role}
+                    </span>
+                  </span>
+                </div>
+              )}
               {navItems.map(({ label, children }) => (
                 <div key={label} className="flex flex-col space-y-1">
                   <h6 className="px-3 py-2 border-b border-gray-200">

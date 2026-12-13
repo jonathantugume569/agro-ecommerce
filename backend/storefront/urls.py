@@ -14,6 +14,7 @@ router.register(
     r"dealer/order-items", DealerOrderItemViewSet, basename="dealer-order-item"
 )
 router.register(r"deliveries", DeliveryViewSet, basename="delivery")
+router.register(r"reviews", ProductReviewViewSet, basename="product-review")
 
 urlpatterns = [
     # Auth & Registration

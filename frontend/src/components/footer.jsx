@@ -50,12 +50,6 @@ function Footer() {
               >
                 Categories
               </Link>
-              <Link
-                to="/testimonials"
-                className="transition-colors hover:text-green-700"
-              >
-                Testimonials
-              </Link>
             </nav>
           </div>
 
@@ -78,10 +72,10 @@ function Footer() {
                 My Orders
               </Link>
               <Link
-                to="/dashboard/verification"
+                to="/dashboard/deliveries"
                 className="transition-colors hover:text-green-700"
               >
-                Dealer Portal
+                Deliveries
               </Link>
             </nav>
           </div>

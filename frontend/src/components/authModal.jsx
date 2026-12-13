@@ -45,7 +45,7 @@ function AuthModal({ onSuccess }) {
   return (
     <div className="flex flex-col gap-4">
       {isRegistering && (
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
           {["FARMER", "DEALER"].map((item) => (
             <button
               key={item}
@@ -53,8 +53,8 @@ function AuthModal({ onSuccess }) {
               onClick={() => setRole(item)}
               className={`rounded-lg px-3 py-2 text-sm ${
                 role === item
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "bg-transparent text-slate-600"
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "bg-transparent text-gray-600"
               }`}
             >
               {item === "FARMER" ? "Farmer" : "Dealer"}
@@ -67,38 +67,38 @@ function AuthModal({ onSuccess }) {
         {isRegistering && (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+              <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
                 First name
                 <input name="first_name" autoComplete="given-name" value={form.first_name} onChange={update} />
               </label>
-              <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+              <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
                 Last name
                 <input name="last_name" autoComplete="family-name" value={form.last_name} onChange={update} />
               </label>
             </div>
-            <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+            <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
               Email
               <input name="email" type="email" autoComplete="email" value={form.email} onChange={update} />
             </label>
-            <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+            <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
               Phone number
               <input name="phone_number" type="tel" autoComplete="tel" required value={form.phone_number} onChange={update} />
             </label>
             {role === "FARMER" ? (
-              <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Farm name <span className="font-normal text-slate-500">(optional)</span>
+              <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+                Farm name <span className="font-normal text-gray-500">(optional)</span>
                 <input name="farm_name" value={form.farm_name} onChange={update} />
               </label>
             ) : (
-              <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                National ID <span className="font-normal text-slate-500">(optional)</span>
+              <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+                National ID <span className="font-normal text-gray-500">(optional)</span>
                 <input name="national_id_number" value={form.national_id_number} onChange={update} />
               </label>
             )}
           </>
         )}
 
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
           Username
           <input
             name="username"
@@ -108,7 +108,7 @@ function AuthModal({ onSuccess }) {
             onChange={update}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
           Password
           <input
             name="password"
@@ -121,7 +121,7 @@ function AuthModal({ onSuccess }) {
           />
         </label>
         {isRegistering && (
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+          <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
             Confirm password
             <input
               name="confirmPassword"
@@ -140,7 +140,7 @@ function AuthModal({ onSuccess }) {
         )}
 
         {isRegistering && role === "DEALER" && (
-          <p className="rounded-lg bg-slate-100 p-3 text-xs text-slate-600">
+          <p className="rounded-lg bg-gray-100 p-3 text-xs text-gray-600">
             Dealer accounts need an approved dealership before products and orders become available.
           </p>
         )}
@@ -165,7 +165,7 @@ function AuthModal({ onSuccess }) {
 
       <button
         type="button"
-        className="w-full justify-center bg-transparent text-sm font-medium text-slate-600 hover:bg-slate-100"
+        className="w-full justify-center bg-transparent text-sm font-medium text-gray-600 hover:bg-gray-100"
         onClick={() => setMode(isRegistering ? "login" : "register")}
       >
         {isRegistering
