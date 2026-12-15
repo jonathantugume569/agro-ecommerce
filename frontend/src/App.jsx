@@ -9,7 +9,7 @@ import { AppProvider } from "./contexts/appContext";
 import ModalCard from "./components/modal";
 import Header from "./components/header";
 import Footer from "./components/footer";
-import HomePage from "./pages/Home";
+import HomePage from "./pages/home";
 import ProductDetails from "./pages/productDetails";
 import { useEffect } from "react";
 import CartPage from "./pages/cart";
