@@ -411,31 +411,95 @@ export function AppProvider({ children }) {
   const getSimilarProducts = useCallback(
     (productId, sortBy = "price") => {
       const id = String(productId);
-      const target = products.find((p) => p.id === id);
+      const target = products.find((p) => String(p.id) === id);
+      if (!target) return [];
 
-      const pool = target
-        ? products.filter((p) => p.category === target.category && p.id !== id)
-        : products;
+      const stopWords = new Set([
+        "the", "and", "for", "with", "per", "from", "that", "this",
+        "pack", "bag", "bottle", "kg", "g", "ml", "l", "ltr",
+      ]);
 
-      return [...pool].sort((a, b) => {
+      const tokenize = (text) =>
+        (text || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, " ")
+          .split(/\s+/)
+          .filter((w) => w.length >= 2 && !stopWords.has(w));
+
+      const targetNameTokens = new Set(tokenize(target.name));
+      const targetDescTokens = new Set(tokenize(target.description));
+      const targetPrice = parseFloat(target.price) || 0;
+      const targetLoc = (target.dealership_location_label || "").toLowerCase();
+
+      const scoreProduct = (p) => {
+        let score = 0;
+        const nameTokens = tokenize(p.name);
+        const descTokens = tokenize(p.description);
+
+        for (const t of nameTokens) {
+          if (targetNameTokens.has(t)) score += 3;
+          else if (targetDescTokens.has(t)) score += 1;
+        }
+        for (const t of descTokens) {
+          if (targetNameTokens.has(t)) score += 1;
+        }
+        if (target.unit && p.unit === target.unit) score += 2;
+        if (targetPrice > 0) {
+          const pPrice = parseFloat(p.price) || 0;
+          if (pPrice > 0 && Math.abs(pPrice - targetPrice) / targetPrice <= 0.5) {
+            score += 1;
+          }
+        }
+        return score;
+      };
+
+      const pool = products
+        .filter((p) => p.category === target.category && String(p.id) !== id)
+        .map((p) => ({ product: p, score: scoreProduct(p) }));
+
+      pool.sort((a, b) => {
+        // 1. Prioritize products that actually share keywords/unit with target
+        const aRelevant = a.score > 0 ? 1 : 0;
+        const bRelevant = b.score > 0 ? 1 : 0;
+        if (aRelevant !== bRelevant) return bRelevant - aRelevant;
+
+        // 2. Sort by user-selected comparison criterion
+        const pa = a.product;
+        const pb = b.product;
+        let cmp = 0;
+
         if (sortBy === "price") {
-          return parseFloat(a.price) - parseFloat(b.price);
+          const priceA = parseFloat(pa.price);
+          const priceB = parseFloat(pb.price);
+          cmp =
+            (Number.isFinite(priceA) ? priceA : Infinity) -
+            (Number.isFinite(priceB) ? priceB : Infinity);
+        } else if (sortBy === "dealership") {
+          cmp = (pa.dealership_name || "").localeCompare(pb.dealership_name || "");
+        } else if (sortBy === "location") {
+          const locA = (pa.dealership_location_label || "").toLowerCase();
+          const locB = (pb.dealership_location_label || "").toLowerCase();
+          const aSame = targetLoc && locA === targetLoc ? 1 : 0;
+          const bSame = targetLoc && locB === targetLoc ? 1 : 0;
+          if (aSame !== bSame) {
+            cmp = bSame - aSame;
+          } else {
+            cmp = (pa.dealership_location_label || "").localeCompare(
+              pb.dealership_location_label || ""
+            );
+          }
+        } else if (sortBy === "stock") {
+          cmp = (pb.stock_quantity || 0) - (pa.stock_quantity || 0);
         }
-        if (sortBy === "dealership") {
-          return (a.dealership_name || "").localeCompare(
-            b.dealership_name || ""
-          );
-        }
-        if (sortBy === "location") {
-          return (a.dealership_location_label || "").localeCompare(
-            b.dealership_location_label || ""
-          );
-        }
-        if (sortBy === "stock") {
-          return (b.stock_quantity || 0) - (a.stock_quantity || 0);
-        }
-        return 0;
+
+        if (cmp !== 0) return cmp;
+
+        // 3. Tie-break by similarity score, then price
+        if (b.score !== a.score) return b.score - a.score;
+        return (parseFloat(pa.price) || 0) - (parseFloat(pb.price) || 0);
       });
+
+      return pool.map((item) => item.product);
     },
     [products]
   );
